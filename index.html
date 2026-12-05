@@ -3,204 +3,250 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>每日公務車報表啟動器 V3</title>
+  <meta name="theme-color" content="#1e293b" />
+  <title>每日公務車報表啟動器</title>
+  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
-      --bg: #f3f5f8;
+      --bg: #f1f5f9;
       --card: #ffffff;
-      --primary: #1a73e8;
-      --primary-dark: #1557b0;
-      --success: #16a34a;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
       --danger: #dc2626;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #d1d5db;
+      --success: #16a34a;
     }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
-    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
-    .container { max-width: 560px; margin: 0 auto; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    .hidden { display: none !important; }
 
-    .tabs { display: flex; gap: 8px; margin-bottom: 14px; background: #e5e7eb; padding: 4px; border-radius: 12px; }
-    .tab-btn {
-      flex: 1; padding: 12px 8px; border: none; border-radius: 9px; font-size: 0.95rem;
-      font-weight: 700; cursor: pointer; background: transparent; color: var(--muted);
+    /* Top Bar */
+    header {
+      background: #1e293b; color: #fff; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 10;
     }
-    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .header-btns { display: flex; gap: 8px; }
 
-    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
-    .card-title { font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 12px; border-bottom: 1px solid #eef0f3; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .field { display: flex; flex-direction: column; margin-bottom: 10px; }
-    label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    input[type="text"], input[type="url"], input[type="date"], select {
-      height: 42px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px;
-      font-size: 0.95rem; background: #fff; color: var(--text); width: 100%;
+    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+    /* Buttons */
+    button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.15s; }
+    .btn-header { background: rgba(255,255,255,0.15); color: #fff; padding: 8px 12px; font-size: 0.9rem; }
+    .btn-header.accent { background: var(--primary); }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; padding: 14px; font-size: 1.05rem; }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); padding: 10px 14px; font-size: 0.95rem; }
+    .btn-icon { background: #f1f5f9; font-size: 1.2rem; padding: 8px 10px; }
+    .btn-small { background: #e2e8f0; padding: 6px 10px; font-size: 0.9rem; }
+    .btn-small:disabled { opacity: 0.4; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-mini {
+      margin-top: 8px; background: #eff6ff; color: var(--primary);
+      border: 1px solid #bfdbfe; padding: 6px 10px; font-size: 0.85rem; width: 100%;
     }
 
-    .btn {
-      display: block; width: 100%; padding: 15px; border: none; border-radius: 12px;
-      font-size: 1.02rem; font-weight: 700; color: #fff; background: var(--primary);
-      cursor: pointer; text-align: center; margin-bottom: 10px; box-shadow: 0 3px 8px rgba(26,115,232,0.22);
+    /* Cards & Home */
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px;
+      margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
-    .btn:active { transform: scale(0.99); }
-    .btn:disabled { background: #9ca3af; box-shadow: none; cursor: not-allowed; }
-    .btn-success { background: var(--success); box-shadow: 0 3px 8px rgba(22,163,74,0.22); }
-    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); box-shadow: none; padding: 10px; font-size: 0.9rem; }
-    .btn-sm { padding: 6px 10px; font-size: 0.8rem; border-radius: 7px; border: none; cursor: pointer; font-weight: 600; }
-    .btn-del { background: #fee2e2; color: var(--danger); }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .badge {
+      display: inline-block; background: #dbeafe; color: var(--primary);
+      font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 4px;
+    }
+    .card-title { margin: 0; font-size: 1.1rem; }
 
-    .rule-row { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 6px; align-items: center; margin-bottom: 8px; }
-    .bind-row { display: grid; grid-template-columns: 85px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
-    .bind-label { font-size: 0.85rem; font-weight: 700; color: #374151; }
+    .quick-controls {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .quick-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .quick-item label { font-size: 0.95rem; font-weight: 600; flex: 1; }
+    .quick-item select, .quick-item input {
+      flex: 1.2; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; background: #fff;
+    }
 
-    .preview-item { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #fafafa; }
-    .preview-q { font-size: 0.88rem; font-weight: 700; margin-bottom: 4px; color: #111827; }
-    .preview-meta { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
-    .preview-ctrl { display: flex; gap: 6px; }
-    .preview-ctrl select, .preview-ctrl input { flex: 1; height: 36px; font-size: 0.85rem; }
+    .empty-box { text-align: center; padding: 48px 20px; background: #fff; border-radius: 12px; }
+    .empty-box p { color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
 
-    .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
-    .badge { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; background: #dbeafe; color: #1e40af; }
-    details { margin-top: 8px; border-top: 1px dashed #e5e7eb; padding-top: 8px; }
-    summary { font-size: 0.8rem; color: var(--muted); cursor: pointer; font-weight: 600; }
+    /* Config Editor */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .form-group input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+
+    .field-config-card {
+      background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px;
+      border-left: 5px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    .field-config-card.mode-prefill { border-left-color: var(--primary); }
+    .field-config-card.mode-auto_date { border-left-color: var(--success); }
+    .field-q-title { font-weight: 700; margin-bottom: 10px; font-size: 0.98rem; }
+
+    .mode-selector { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .mode-selector button {
+      background: #f1f5f9; color: var(--muted); padding: 8px 4px; font-size: 0.85rem; border: 1px solid transparent;
+    }
+    .mode-selector button.active {
+      background: #eff6ff; color: var(--primary); border-color: var(--primary);
+    }
+
+    .prefill-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e8f0; }
+    .prefill-box select, .prefill-box input[type="text"] {
+      width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: #fff;
+    }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.9rem; cursor: pointer; }
+    .checkbox-row input { width: 18px; height: 18px; }
+
+    .sticky-footer {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      padding: 12px 16px; border-top: 1px solid var(--border);
+      display: flex; gap: 10px; justify-content: center; z-index: 20;
+    }
+    .sticky-footer button { max-width: 280px; }
+
+    /* Manage View */
+    .manage-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid #e2e8f0; gap: 8px;
+    }
+    .manage-row:last-child { border-bottom: none; }
+    .manage-info { display: flex; flex-direction: column; }
+    .manage-info small { color: var(--muted); }
+    .manage-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+
+    /* Modal & Loading */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-box { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 460px; }
+    .modal-box h3 { margin-top: 0; }
+    .divider { text-align: center; color: var(--muted); font-size: 0.85rem; margin: 14px 0; }
+    .error-msg {
+      background: #fee2e2; color: var(--danger); padding: 10px; border-radius: 8px;
+      font-size: 0.9rem; margin-top: 10px;
+    }
+    .file-label {
+      display: block; text-align: center; background: #f8fafc; border: 1px dashed var(--border);
+      padding: 12px; border-radius: 8px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="tabs">
-      <button class="tab-btn active" onclick="App.switchTab('launcher')">🚀 出車填表</button>
-      <button class="tab-btn" onclick="App.switchTab('generator')">⚙️ 產生器與關鍵字</button>
+
+  <!-- 1. 日常啟動主畫面 -->
+  <div id="view-home" class="view">
+    <header>
+      <h1>🚐 公務車報表啟動器</h1>
+      <div class="header-btns">
+        <button class="btn-header accent" onclick="App.openAddModal()">＋ 新增表單</button>
+        <button class="btn-header" onclick="App.openManageView()">⚙️ 管理</button>
+      </div>
+    </header>
+    <div class="container">
+      <div id="home-empty-state" class="empty-box hidden">
+        <p>目前尚未設定任何表單。<br>點擊下方按鈕貼上 Google 表單網址，即可自動解析欄位。</p>
+        <button class="btn-primary" onclick="App.openAddModal()">＋ 新增第一張表單</button>
+      </div>
+      <div id="home-forms-list"></div>
     </div>
+  </div>
 
-    <!-- 分頁 1：前台出車填表 -->
-    <div id="tab-launcher" class="tab-content active">
+  <!-- 2. 表單逐題配置後台 -->
+  <div id="view-config" class="view hidden" style="padding-bottom: 70px;">
+    <header>
+      <h1 id="config-header-title">設定表單</h1>
+      <button class="btn-header" onclick="App.showView('view-home')">取消</button>
+    </header>
+    <div class="container">
       <div class="card">
-        <div class="card-title">基本出車設定（自動記憶）</div>
-        <div class="grid">
-          <div class="field">
-            <label for="checkDate">檢查日期</label>
-            <input type="date" id="checkDate" />
-          </div>
-          <div class="field">
-            <label for="driver">駕駛</label>
-            <select id="driver"></select>
-          </div>
+        <div class="form-group">
+          <label>表單顯示名稱</label>
+          <input type="text" id="config-form-title" />
         </div>
-        <div class="grid">
-          <div class="field">
-            <label for="vehicleType">車種</label>
-            <select id="vehicleType"></select>
-          </div>
-          <div class="field">
-            <label for="plate">車號</label>
-            <select id="plate"></select>
-          </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Google 表單填答網址</label>
+          <input type="url" id="config-form-url" />
         </div>
-        <div class="field" style="margin-bottom:0;">
-          <label for="tireAge">胎齡（輪胎製造年份）</label>
-          <select id="tireAge"></select>
-        </div>
+      </div>
+      <div id="config-fields-list"></div>
+    </div>
+    <div class="sticky-footer">
+      <button class="btn-secondary" onclick="App.showView('view-home')">放棄返回</button>
+      <button class="btn-primary" onclick="App.saveConfigEditor()">💾 儲存設定並完成</button>
+    </div>
+  </div>
+
+  <!-- 3. 系統與備份管理頁 -->
+  <div id="view-manage" class="view hidden">
+    <header>
+      <h1>⚙️ 表單與備份管理</h1>
+      <button class="btn-header" onclick="App.renderHome(); App.showView('view-home');">返回主畫面</button>
+    </header>
+    <div class="container">
+      <div class="card">
+        <h3 style="margin-top:0;">已建立的表單清單</h3>
+        <div id="manage-forms-list"></div>
       </div>
 
       <div class="card">
-        <div class="card-title">選擇今日要填寫的表單</div>
-        <div id="formButtonsContainer"></div>
-        <div class="hint">點擊按鈕開啟 Google 表單並自動帶入固定欄位，手動補上留白欄位（如公里數、油量）確認後按提交即可。</div>
+        <h3 style="margin-top:0;">資料備份與還原</h3>
+        <p style="font-size:0.9rem; color:var(--muted); margin-top:0;">
+          設定資料儲存於手機瀏覽器中，建議設定完成後匯出一份 JSON 備份檔，換手機或清除快取時可一鍵還原。
+        </p>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-secondary" style="flex:1;" onclick="App.exportBackupJson()">📤 匯出備份 (JSON)</button>
+          <label class="btn-secondary" style="flex:1; text-align:center; cursor:pointer;">
+            📥 匯入還原
+            <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <details class="card">
+        <summary style="font-weight:600; cursor:pointer;">進階：GAS 中繼轉譯網址設定</summary>
+        <div style="margin-top:12px;">
+          <input type="url" id="setting-gas-url" placeholder="留空則使用系統預設 GAS 網址"
+                 style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px;" />
+          <button class="btn-secondary" style="width:100%;" onclick="App.saveCustomGasUrl()">儲存自訂 GAS 網址</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- 新增/解析表單彈窗 -->
+  <div id="add-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 id="modal-title">＋ 新增 Google 表單</h3>
+      <div class="form-group">
+        <label>貼上 Google 表單填答網址</label>
+        <input type="url" id="input-form-url" placeholder="https://docs.google.com/forms/d/e/..." />
+      </div>
+      <button class="btn-primary" id="btn-parse-url">雲端自動解析表單</button>
+
+      <div class="divider">── 或使用離線檔案備用匯入 ──</div>
+      <label class="file-label">
+        📂 選擇手機下載的 .mhtml 檔案
+        <input type="file" id="input-mhtml-file" class="hidden" />
+      </label>
+
+      <div id="modal-error" class="error-msg hidden"></div>
+
+      <div style="margin-top:14px; text-align:right;">
+        <button class="btn-secondary" onclick="App.closeAddModal()">關閉</button>
       </div>
     </div>
+  </div>
 
-    <!-- 分頁 2：後台產生器與關鍵字設定 -->
-    <div id="tab-generator" class="tab-content">
-      <div class="card">
-        <div class="card-title">
-          <span>1. 雲端抓取器設定（Apps Script）</span>
-          <button class="btn-sm" style="background:#e0e7ff;color:#1d4ed8;" onclick="App.saveSettings()">儲存設定</button>
-        </div>
-        <div class="field" style="margin-bottom:4px;">
-          <label for="gasUrlInput">貼上你的 Apps Script 網頁應用程式網址（結尾為 /exec）</label>
-          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">2. 貼上新表單網址（一鍵解析全部頁面）</div>
-        <div class="grid">
-          <div class="field">
-            <label for="targetSlot">儲存到哪個按鈕</label>
-            <select id="targetSlot" onchange="App.onSlotChange()">
-              <option value="formA">表單 A</option>
-              <option value="formB">表單 B</option>
-              <option value="formC">表單 C</option>
-              <option value="formD">表單 D</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="formTitleInput">按鈕顯示名稱</label>
-            <input type="text" id="formTitleInput" placeholder="例如：每日里程油量表" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="newFormUrlInput">新 Google 表單網址（支援完整網址或 forms.gle 短網址）</label>
-          <input type="url" id="newFormUrlInput" placeholder="https://docs.google.com/forms/d/e/.../viewform" />
-        </div>
-        <button class="btn" id="fetchBtn" onclick="App.fetchAndParseUrl()">⚡ 抓取網址並自動套用關鍵字</button>
-        <div id="parseStatus" class="hint" style="color:var(--primary);font-weight:600;"></div>
-
-        <details>
-          <summary>備用方式：若表單有限制登入權限，點此改傳 .mhtml 檔</summary>
-          <div class="field" style="margin-top:8px;margin-bottom:0;">
-            <input type="file" id="mhtmlFiles" accept=".mhtml,.mht,.html" multiple onchange="App.handleMhtmlFallback(event)" />
-          </div>
-        </details>
-      </div>
-
-      <div class="card" id="previewCard" style="display:none;">
-        <div class="card-title">
-          <span>3. 欄位判定預覽（可手動微調）</span>
-          <span class="badge" id="previewCount">0 欄</span>
-        </div>
-        <div class="field">
-          <label>解析出的標準表單網址</label>
-          <input type="text" id="parsedFormUrl" />
-        </div>
-        <div id="previewFieldsList"></div>
-        <button class="btn btn-success" onclick="App.saveParsedForm()">💾 確認並儲存此表單到前台</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span>4. 自動判別關鍵字維護</span>
-          <button class="btn-sm" style="background:#e0e7ff;color:#1d4ed8;" onclick="App.saveSettings()">儲存規則</button>
-        </div>
-        <div class="hint" style="margin-bottom:10px;">多個關鍵字請用<b>逗號</b>隔開。只要題目或選項包含其中一詞即自動命中。</div>
-
-        <div class="field">
-          <label>🛑 強制留白關鍵字（最高優先，絕不自動填寫）</label>
-          <input type="text" id="rule-blank" placeholder="例如：公里, 里程, 油量, 備註" />
-        </div>
-
-        <label style="display:block;margin:10px 0 6px;">🔗 動態綁定前台選單（自動帶入上方選擇的資料）</label>
-        <div class="bind-row"><span class="bind-label">檢查日期</span><input type="text" id="bind-date" /></div>
-        <div class="bind-row"><span class="bind-label">駕駛姓名</span><input type="text" id="bind-driver" /></div>
-        <div class="bind-row"><span class="bind-label">車種</span><input type="text" id="bind-vehicleType" /></div>
-        <div class="bind-row"><span class="bind-label">車號</span><input type="text" id="bind-plate" /></div>
-        <div class="bind-row"><span class="bind-label">胎齡</span><input type="text" id="bind-tireAge" /></div>
-
-        <label style="display:block;margin:12px 0 6px;">✅ 固定內容自動填入規則（由上往下比對）</label>
-        <div id="fixedRulesList"></div>
-        <button class="btn btn-outline" onclick="App.addFixedRuleRow('', '')">＋ 新增一組固定填入關鍵字</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">5. 備份設定檔（config.js）</div>
-        <div class="hint" style="margin-bottom:10px;">
-          所有設定已即時儲存在本機瀏覽器。若要永久寫回 GitHub（或同步到其他裝置），點下方按鈕複製最新 <b>config.js</b> 覆蓋即可。
-        </div>
-        <button class="btn btn-outline" onclick="App.exportConfigJs()">📋 複製最新 config.js 程式碼</button>
-        <button class="btn-sm btn-del" style="width:100%;padding:10px;" onclick="App.resetToDefault()">清除本機快取，還原為 config.js 預設值</button>
-      </div>
+  <!-- Loading 遮罩 -->
+  <div id="loading-overlay" class="modal-backdrop hidden" style="z-index:60;">
+    <div class="modal-box" style="text-align:center;">
+      <p id="loading-text" style="font-weight:700; margin:10px 0;">正在解析表單...</p>
     </div>
   </div>
 
@@ -208,5 +254,10 @@
   <script src="fetcher.js"></script>
   <script src="parser.js"></script>
   <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
 </body>
 </html>
