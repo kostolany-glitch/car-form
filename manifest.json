@@ -1,15 +1,23 @@
 {
+  "_comment": "PWA 應用程式設定檔：定義名稱、啟動網址與自製桌面圖示路徑",
   "name": "每日公務車報表啟動器",
-  "short_name": "公務車報表",
+  "short_name": "每日公務車報表",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f1f5f9",
-  "theme_color": "#1e293b",
+  "background_color": "#ffffff",
+  "theme_color": "#1a73e8",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3097/3097180.png",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
