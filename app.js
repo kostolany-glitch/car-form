@@ -1,3 +1,8 @@
+/**
+ * 檔案名稱：app.js
+ * 功能說明：每日公務車報表啟動器 V3 核心控制邏輯，負責主畫面渲染、表單解析流程、逐題預填設定、網址組裝啟動與系統備份管理
+ */
+
 const App = {
   forms: [],
   editingForm: null,
@@ -273,13 +278,6 @@ const App = {
           : `<input type="text" placeholder="輸入預設文字..." value="${this.escapeHtml(field.value || "")}"
                     oninput="App.onFieldValChange(${idx}, this.value)" />`;
 
-        // 若有選項，提供一鍵套用相同選項的便利按鈕
-        const batchBtn = hasOptions && field.value
-          ? `<button type="button" class="btn-mini" onclick="App.batchApplyOption('${this.escapeHtml(field.value)}')">
-               ⚡ 將所有含「${this.escapeHtml(field.value)}」的題目設為此項
-             </button>`
-          : "";
-
         prefillControl = `
           <div class="prefill-box">
             ${inputHtml}
@@ -288,7 +286,6 @@ const App = {
                      onchange="App.onFieldHomeToggle(${idx}, this.checked)" />
               <span>顯示於主畫面（出車前可快速切換）</span>
             </label>
-            ${batchBtn}
           </div>
         `;
       }
@@ -321,19 +318,6 @@ const App = {
 
   onFieldHomeToggle(idx, checked) {
     this.editingForm.fields[idx].showOnHome = checked;
-  },
-
-  batchApplyOption(targetOption) {
-    let count = 0;
-    this.editingForm.fields.forEach((f) => {
-      if (f.options && f.options.includes(targetOption) && !f.showOnHome) {
-        f.mode = "prefill";
-        f.value = targetOption;
-        count++;
-      }
-    });
-    this.renderConfigEditor();
-    alert(`已自動將 ${count} 題套用預填「${targetOption}」`);
   },
 
   saveConfigEditor() {
