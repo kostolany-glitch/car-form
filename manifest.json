@@ -1,0 +1,15 @@
+{
+  "name": "每日公務車報表啟動器",
+  "short_name": "公務車報表",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1e293b",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3097/3097180.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
