@@ -1,3 +1,7 @@
+<!--
+  檔案名稱：index.html
+  功能說明：每日公務車報表啟動器 V3 主畫面結構與樣式表，包含精簡單行頂部列、動態車種頁籤列、緊湊型左右並排啟動卡片、逐題設定後台與備份管理介面
+-->
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -19,121 +23,189 @@
       --success: #16a34a;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 32px; }
     .hidden { display: none !important; }
 
-    /* Top Bar */
+    /* Top Bar（單行精簡） */
     header {
-      background: #1e293b; color: #fff; padding: 14px 16px;
-      display: flex; justify-content: space-between; align-items: center;
-      position: sticky; top: 0; z-index: 10;
+      background: #1e293b; color: #fff; padding: 10px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      position: sticky; top: 0; z-index: 20;
     }
-    header h1 { margin: 0; font-size: 1.15rem; }
-    .header-btns { display: flex; gap: 8px; }
+    header h1 {
+      margin: 0; font-size: 1.02rem; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .header-btns { display: flex; gap: 6px; flex-shrink: 0; }
 
-    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    /* 車種／群組動態頁籤列 */
+    .tabs-bar {
+      background: #ffffff; border-bottom: 1px solid #e2e8f0;
+      padding: 8px 12px; display: flex; gap: 6px;
+      overflow-x: auto; white-space: nowrap;
+      position: sticky; top: 48px; z-index: 15;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-pill {
+      background: #f1f5f9; color: #475569;
+      padding: 6px 13px; border-radius: 999px;
+      font-size: 0.86rem; font-weight: 600;
+      border: 1px solid transparent; flex-shrink: 0;
+    }
+    .tab-pill.active {
+      background: #1e293b; color: #ffffff;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.18);
+    }
+
+    .container { max-width: 600px; margin: 0 auto; padding: 10px 12px; }
 
     /* Buttons */
     button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.15s; }
-    .btn-header { background: rgba(255,255,255,0.15); color: #fff; padding: 8px 12px; font-size: 0.9rem; }
+    .btn-header {
+      background: rgba(255,255,255,0.15); color: #fff;
+      padding: 6px 10px; font-size: 0.85rem; white-space: nowrap;
+    }
     .btn-header.accent { background: var(--primary); }
-    .btn-primary { background: var(--primary); color: #fff; width: 100%; padding: 14px; font-size: 1.05rem; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; padding: 12px; font-size: 1rem; }
     .btn-primary:active { background: var(--primary-dark); }
-    .btn-secondary { background: #e2e8f0; color: var(--text); padding: 10px 14px; font-size: 0.95rem; }
-    .btn-icon { background: #f1f5f9; font-size: 1.2rem; padding: 8px 10px; }
-    .btn-small { background: #e2e8f0; padding: 6px 10px; font-size: 0.9rem; }
+    .btn-secondary { background: #e2e8f0; color: var(--text); padding: 9px 12px; font-size: 0.9rem; }
+    .btn-icon {
+      background: #f1f5f9; color: #475569; font-size: 0.95rem;
+      padding: 4px 8px; border-radius: 6px; flex-shrink: 0;
+    }
+    .btn-small { background: #e2e8f0; padding: 6px 9px; font-size: 0.85rem; }
     .btn-small:disabled { opacity: 0.4; }
     .btn-danger { background: #fee2e2; color: var(--danger); }
-    .btn-mini {
-      margin-top: 8px; background: #eff6ff; color: var(--primary);
-      border: 1px solid #bfdbfe; padding: 6px 10px; font-size: 0.85rem; width: 100%;
-    }
 
-    /* Cards & Home */
+    /* Cards & Home（緊湊精緻版） */
     .card {
-      background: var(--card); border-radius: 12px; padding: 16px;
-      margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      background: var(--card); border-radius: 10px; padding: 11px 12px;
+      margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 9px;
+    }
+    .card-title-wrap {
+      display: flex; align-items: center; gap: 6px;
+      min-width: 0; flex: 1;
+    }
     .badge {
       display: inline-block; background: #dbeafe; color: var(--primary);
-      font-size: 0.8rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; margin-bottom: 4px;
+      font-size: 0.74rem; font-weight: 700; padding: 2px 6px;
+      border-radius: 5px; flex-shrink: 0;
     }
-    .card-title { margin: 0; font-size: 1.1rem; }
+    .badge-group {
+      display: inline-block; background: #f1f5f9; color: #475569;
+      font-size: 0.74rem; font-weight: 600; padding: 2px 6px;
+      border-radius: 5px; flex-shrink: 0; border: 1px solid #e2e8f0;
+    }
+    .card-title {
+      margin: 0; font-size: 0.98rem; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
 
+    /* 單一欄位：左右並排（左選單 + 右啟動按鈕，防誤觸且順手） */
+    .action-row-inline {
+      display: flex; align-items: stretch; gap: 8px;
+    }
+    .action-row-inline select,
+    .action-row-inline input {
+      flex: 1; min-width: 0; height: 40px; padding: 0 10px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.95rem; font-weight: 600; background: #f8fafc; color: var(--text);
+    }
+    .btn-launch-inline {
+      background: var(--primary); color: #fff;
+      height: 40px; padding: 0 14px; font-size: 0.94rem;
+      border-radius: 8px; flex-shrink: 0; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .btn-launch-inline:active { background: var(--primary-dark); }
+
+    /* 無欄位時的精簡啟動列 */
+    .action-row-single { display: flex; justify-content: flex-end; }
+    .action-row-single .btn-launch-inline { width: 100%; }
+
+    /* 多個欄位時的緊湊堆疊 */
     .quick-controls {
       background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-      padding: 10px 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;
+      padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 7px;
     }
-    .quick-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .quick-item label { font-size: 0.95rem; font-weight: 600; flex: 1; }
+    .quick-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .quick-item label { font-size: 0.88rem; font-weight: 600; color: #334155; flex: 1; }
     .quick-item select, .quick-item input {
-      flex: 1.2; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; background: #fff;
+      flex: 1.3; height: 36px; padding: 0 8px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.92rem; background: #fff;
     }
 
-    .empty-box { text-align: center; padding: 48px 20px; background: #fff; border-radius: 12px; }
-    .empty-box p { color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+    .empty-box { text-align: center; padding: 40px 18px; background: #fff; border-radius: 12px; }
+    .empty-box p { color: var(--muted); margin-bottom: 18px; line-height: 1.6; font-size: 0.95rem; }
 
     /* Config Editor */
-    .form-group { margin-bottom: 12px; }
-    .form-group label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    .form-group input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.83rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .form-group input { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.96rem; }
 
     .field-config-card {
-      background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px;
+      background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 10px;
       border-left: 5px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
     }
     .field-config-card.mode-prefill { border-left-color: var(--primary); }
     .field-config-card.mode-auto_date { border-left-color: var(--success); }
-    .field-q-title { font-weight: 700; margin-bottom: 10px; font-size: 0.98rem; }
+    .field-q-title { font-weight: 700; margin-bottom: 8px; font-size: 0.95rem; }
 
     .mode-selector { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
     .mode-selector button {
-      background: #f1f5f9; color: var(--muted); padding: 8px 4px; font-size: 0.85rem; border: 1px solid transparent;
+      background: #f1f5f9; color: var(--muted); padding: 7px 4px; font-size: 0.83rem; border: 1px solid transparent;
     }
     .mode-selector button.active {
       background: #eff6ff; color: var(--primary); border-color: var(--primary);
     }
 
-    .prefill-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e8f0; }
+    .prefill-box { margin-top: 9px; padding-top: 9px; border-top: 1px dashed #e2e8f0; }
     .prefill-box select, .prefill-box input[type="text"] {
-      width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.95rem; background: #fff;
+      width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.93rem; background: #fff;
     }
-    .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.9rem; cursor: pointer; }
-    .checkbox-row input { width: 18px; height: 18px; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.88rem; cursor: pointer; }
+    .checkbox-row input { width: 17px; height: 17px; }
 
     .sticky-footer {
       position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
-      padding: 12px 16px; border-top: 1px solid var(--border);
-      display: flex; gap: 10px; justify-content: center; z-index: 20;
+      padding: 10px 12px; border-top: 1px solid var(--border);
+      display: flex; gap: 8px; justify-content: center; z-index: 20;
     }
     .sticky-footer button { max-width: 280px; }
 
     /* Manage View */
     .manage-row {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 0; border-bottom: 1px solid #e2e8f0; gap: 8px;
+      padding: 10px 0; border-bottom: 1px solid #e2e8f0; gap: 8px;
     }
     .manage-row:last-child { border-bottom: none; }
-    .manage-info { display: flex; flex-direction: column; }
-    .manage-info small { color: var(--muted); }
-    .manage-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+    .manage-info { display: flex; flex-direction: column; min-width: 0; }
+    .manage-info strong { font-size: 0.94rem; }
+    .manage-info small { color: var(--muted); font-size: 0.8rem; }
+    .manage-actions { display: flex; gap: 4px; flex-shrink: 0; }
 
     /* Modal & Loading */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15,23,42,0.6);
       display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
-    .modal-box { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 460px; }
+    .modal-box { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; }
     .modal-box h3 { margin-top: 0; }
-    .divider { text-align: center; color: var(--muted); font-size: 0.85rem; margin: 14px 0; }
+    .divider { text-align: center; color: var(--muted); font-size: 0.83rem; margin: 12px 0; }
     .error-msg {
-      background: #fee2e2; color: var(--danger); padding: 10px; border-radius: 8px;
-      font-size: 0.9rem; margin-top: 10px;
+      background: #fee2e2; color: var(--danger); padding: 9px; border-radius: 8px;
+      font-size: 0.88rem; margin-top: 10px;
     }
     .file-label {
       display: block; text-align: center; background: #f8fafc; border: 1px dashed var(--border);
-      padding: 12px; border-radius: 8px; font-weight: 600; color: var(--muted); cursor: pointer;
+      padding: 11px; border-radius: 8px; font-weight: 600; color: var(--muted); cursor: pointer; font-size: 0.9rem;
     }
   </style>
 </head>
@@ -142,12 +214,16 @@
   <!-- 1. 日常啟動主畫面 -->
   <div id="view-home" class="view">
     <header>
-      <h1>🚐 公務車報表啟動器</h1>
+      <h1>🚐 報表啟動器</h1>
       <div class="header-btns">
-        <button class="btn-header accent" onclick="App.openAddModal()">＋ 新增表單</button>
+        <button class="btn-header accent" onclick="App.openAddModal()">＋ 新增</button>
         <button class="btn-header" onclick="App.openManageView()">⚙️ 管理</button>
       </div>
     </header>
+
+    <!-- 動態車種／群組頁籤列 -->
+    <nav id="home-tabs-bar" class="tabs-bar hidden" aria-label="車種群組篩選"></nav>
+
     <div class="container">
       <div id="home-empty-state" class="empty-box hidden">
         <p>目前尚未設定任何表單。<br>點擊下方按鈕貼上 Google 表單網址，即可自動解析欄位。</p>
@@ -158,7 +234,7 @@
   </div>
 
   <!-- 2. 表單逐題配置後台 -->
-  <div id="view-config" class="view hidden" style="padding-bottom: 70px;">
+  <div id="view-config" class="view hidden" style="padding-bottom: 68px;">
     <header>
       <h1 id="config-header-title">設定表單</h1>
       <button class="btn-header" onclick="App.showView('view-home')">取消</button>
@@ -168,6 +244,11 @@
         <div class="form-group">
           <label>表單顯示名稱</label>
           <input type="text" id="config-form-title" />
+        </div>
+        <div class="form-group">
+          <label>車種／群組頁籤（選填，例如：子抹車、視力車）</label>
+          <input type="text" id="config-form-group" list="group-suggestions" placeholder="輸入或從下方選擇既有群組..." />
+          <datalist id="group-suggestions"></datalist>
         </div>
         <div class="form-group" style="margin-bottom:0;">
           <label>Google 表單填答網址</label>
@@ -190,16 +271,16 @@
     </header>
     <div class="container">
       <div class="card">
-        <h3 style="margin-top:0;">已建立的表單清單</h3>
+        <h3 style="margin-top:0; font-size:1rem;">已建立的表單清單</h3>
         <div id="manage-forms-list"></div>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0;">資料備份與還原</h3>
-        <p style="font-size:0.9rem; color:var(--muted); margin-top:0;">
+        <h3 style="margin-top:0; font-size:1rem;">資料備份與還原</h3>
+        <p style="font-size:0.88rem; color:var(--muted); margin-top:0;">
           設定資料儲存於手機瀏覽器中，建議設定完成後匯出一份 JSON 備份檔，換手機或清除快取時可一鍵還原。
         </p>
-        <div style="display:flex; gap:10px;">
+        <div style="display:flex; gap:8px;">
           <button class="btn-secondary" style="flex:1;" onclick="App.exportBackupJson()">📤 匯出備份 (JSON)</button>
           <label class="btn-secondary" style="flex:1; text-align:center; cursor:pointer;">
             📥 匯入還原
@@ -209,10 +290,10 @@
       </div>
 
       <details class="card">
-        <summary style="font-weight:600; cursor:pointer;">進階：GAS 中繼轉譯網址設定</summary>
-        <div style="margin-top:12px;">
+        <summary style="font-weight:600; cursor:pointer; font-size:0.95rem;">進階：GAS 中繼轉譯網址設定</summary>
+        <div style="margin-top:10px;">
           <input type="url" id="setting-gas-url" placeholder="留空則使用系統預設 GAS 網址"
-                 style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px;" />
+                 style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px;" />
           <button class="btn-secondary" style="width:100%;" onclick="App.saveCustomGasUrl()">儲存自訂 GAS 網址</button>
         </div>
       </details>
@@ -237,7 +318,7 @@
 
       <div id="modal-error" class="error-msg hidden"></div>
 
-      <div style="margin-top:14px; text-align:right;">
+      <div style="margin-top:12px; text-align:right;">
         <button class="btn-secondary" onclick="App.closeAddModal()">關閉</button>
       </div>
     </div>
