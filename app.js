@@ -1,17 +1,26 @@
 /**
  * 檔案名稱：app.js
- * 功能說明：每日公務車報表啟動器 V3 核心控制邏輯，負責主畫面渲染、表單解析流程、逐題預填設定、網址組裝啟動與系統備份管理
+ * 功能說明：每日公務車報表啟動器 V3 核心控制邏輯，負責車種動態頁籤篩選與狀態記憶、緊湊型左右並排主畫面渲染、表單解析與逐題預填設定、網址組裝啟動與系統備份管理
  */
+
+const TAB_ALL = "__ALL__";
+const TAB_UNGROUPED = "__UNGROUPED__";
 
 const App = {
   forms: [],
+  activeTab: TAB_ALL,
   editingForm: null,
   editingIndex: -1, // -1 代表新增，>=0 代表編輯或覆蓋既有表單
 
   init() {
     this.loadForms();
+    this.loadActiveTab();
     this.bindEvents();
     this.renderHome();
+  },
+
+  getActiveTabStorageKey() {
+    return (APP_CONFIG.storageKeys && APP_CONFIG.storageKeys.activeTab) || "car_form_active_tab";
   },
 
   loadForms() {
@@ -25,6 +34,23 @@ const App = {
 
   saveForms() {
     localStorage.setItem(APP_CONFIG.storageKeys.forms, JSON.stringify(this.forms));
+  },
+
+  loadActiveTab() {
+    try {
+      const savedTab = localStorage.getItem(this.getActiveTabStorageKey());
+      this.activeTab = savedTab || TAB_ALL;
+    } catch (e) {
+      this.activeTab = TAB_ALL;
+    }
+  },
+
+  setActiveTab(tabKey) {
+    this.activeTab = tabKey;
+    try {
+      localStorage.setItem(this.getActiveTabStorageKey(), tabKey);
+    } catch (e) {}
+    this.renderHome();
   },
 
   getFormLetter(index) {
@@ -46,47 +72,154 @@ const App = {
     window.scrollTo(0, 0);
   },
 
+  // --- 取得動態頁籤清單與防呆校準 ---
+  getAvailableTabs() {
+    const groups = [];
+    let hasUngrouped = false;
+
+    this.forms.forEach((f) => {
+      const g = (f.group || "").trim();
+      if (g) {
+        if (!groups.includes(g)) groups.push(g);
+      } else {
+        hasUngrouped = true;
+      }
+    });
+
+    const tabs = [{ key: TAB_ALL, label: "全部" }];
+    groups.forEach((g) => tabs.push({ key: g, label: g }));
+    // 只有同時存在「已分組」與「未分組」表單時，才額外顯示「未分類」頁籤
+    if (groups.length > 0 && hasUngrouped) {
+      tabs.push({ key: TAB_UNGROUPED, label: "未分類" });
+    }
+    return tabs;
+  },
+
   // --- 渲染日常啟動主畫面 ---
   renderHome() {
     const container = document.getElementById("home-forms-list");
     const emptyState = document.getElementById("home-empty-state");
+    const tabsBar = document.getElementById("home-tabs-bar");
 
     if (this.forms.length === 0) {
       container.innerHTML = "";
+      tabsBar.classList.add("hidden");
       emptyState.classList.remove("hidden");
       return;
     }
 
     emptyState.classList.add("hidden");
-    container.innerHTML = this.forms.map((form, idx) => {
-      const letter = this.getFormLetter(idx);
+
+    // 1. 渲染動態頁籤列並檢查記憶頁籤是否仍有效
+    const tabs = this.getAvailableTabs();
+    const validKeys = new Set(tabs.map((t) => t.key));
+    if (!validKeys.has(this.activeTab)) {
+      this.activeTab = TAB_ALL;
+      try {
+        localStorage.setItem(this.getActiveTabStorageKey(), TAB_ALL);
+      } catch (e) {}
+    }
+
+    if (tabs.length > 1) {
+      tabsBar.classList.remove("hidden");
+      tabsBar.innerHTML = tabs.map((t) => {
+        const isActive = t.key === this.activeTab;
+        const safeKey = this.escapeHtml(t.key).replace(/'/g, "&#39;");
+        return `<button type="button" class="tab-pill ${isActive ? "active" : ""}" onclick="App.setActiveTab('${safeKey}')">${this.escapeHtml(t.label)}</button>`;
+      }).join("");
+    } else {
+      tabsBar.classList.add("hidden");
+    }
+
+    // 2. 篩選目前頁籤對應的表單（保留原始索引 _origIdx 供操作使用）
+    const filteredForms = this.forms
+      .map((form, origIdx) => ({ form, origIdx }))
+      .filter(({ form }) => {
+        const g = (form.group || "").trim();
+        if (this.activeTab === TAB_ALL) return true;
+        if (this.activeTab === TAB_UNGROUPED) return g === "";
+        return g === this.activeTab;
+      });
+
+    // 3. 渲染緊湊卡片
+    container.innerHTML = filteredForms.map(({ form, origIdx }) => {
+      const letter = this.getFormLetter(origIdx);
+      const groupName = (form.group || "").trim();
+      const showGroupBadge = this.activeTab === TAB_ALL && groupName !== "";
       const quickFields = form.fields.filter((f) => f.mode === "prefill" && f.showOnHome);
 
-      const quickControlsHtml = quickFields.length > 0
-        ? `<div class="quick-controls">
-            ${quickFields.map((f) => this.renderQuickControl(idx, f)).join("")}
-           </div>`
-        : "";
+      let actionAreaHtml = "";
+      if (quickFields.length === 1) {
+        // 單一變動欄位（如車號）：左右並排，防誤觸且單手大拇指順手
+        const controlHtml = this.renderInlineFieldControl(origIdx, quickFields[0]);
+        actionAreaHtml = `
+          <div class="action-row-inline">
+            ${controlHtml}
+            <button type="button" class="btn-launch-inline" onclick="App.launchForm(${origIdx})">
+              🚀 啟動
+            </button>
+          </div>
+        `;
+      } else if (quickFields.length === 0) {
+        // 無主畫面快選欄位
+        actionAreaHtml = `
+          <div class="action-row-single">
+            <button type="button" class="btn-launch-inline" onclick="App.launchForm(${origIdx})">
+              🚀 啟動 表單 ${letter}
+            </button>
+          </div>
+        `;
+      } else {
+        // 2 個以上欄位：緊湊上下排列
+        const stackedControls = quickFields.map((f) => this.renderStackedQuickControl(origIdx, f)).join("");
+        actionAreaHtml = `
+          <div class="quick-controls">${stackedControls}</div>
+          <div class="action-row-single">
+            <button type="button" class="btn-launch-inline" onclick="App.launchForm(${origIdx})">
+              🚀 啟動 表單 ${letter}
+            </button>
+          </div>
+        `;
+      }
 
       return `
         <div class="card form-card">
           <div class="card-header">
-            <div>
+            <div class="card-title-wrap">
               <span class="badge">表單 ${letter}</span>
-              <h2 class="card-title">${this.escapeHtml(form.title)}</h2>
+              ${showGroupBadge ? `<span class="badge-group">${this.escapeHtml(groupName)}</span>` : ""}
+              <h2 class="card-title" title="${this.escapeHtml(form.title)}">${this.escapeHtml(form.title)}</h2>
             </div>
-            <button class="btn-icon" onclick="App.openConfigEditor(${idx})" title="設定欄位">⚙️</button>
+            <button type="button" class="btn-icon" onclick="App.openConfigEditor(${origIdx})" title="設定欄位">⚙️</button>
           </div>
-          ${quickControlsHtml}
-          <button class="btn btn-primary btn-launch" onclick="App.launchForm(${idx})">
-            🚀 啟動 表單 ${letter}
-          </button>
+          ${actionAreaHtml}
         </div>
       `;
     }).join("");
   },
 
-  renderQuickControl(formIdx, field) {
+  renderInlineFieldControl(formIdx, field) {
+    const safeFieldId = this.escapeHtml(field.id).replace(/'/g, "&#39;");
+    if (field.options && field.options.length > 0) {
+      const optsHtml = field.options.map((opt) =>
+        `<option value="${this.escapeHtml(opt)}" ${opt === field.value ? "selected" : ""}>${this.escapeHtml(opt)}</option>`
+      ).join("");
+      return `
+        <select aria-label="${this.escapeHtml(field.title)}" onchange="App.updateQuickValue(${formIdx}, '${safeFieldId}', this.value)">
+          ${optsHtml}
+        </select>
+      `;
+    }
+    return `
+      <input type="text" aria-label="${this.escapeHtml(field.title)}"
+             placeholder="${this.escapeHtml(field.title)}"
+             value="${this.escapeHtml(field.value || "")}"
+             onchange="App.updateQuickValue(${formIdx}, '${safeFieldId}', this.value)" />
+    `;
+  },
+
+  renderStackedQuickControl(formIdx, field) {
+    const safeFieldId = this.escapeHtml(field.id).replace(/'/g, "&#39;");
     if (field.options && field.options.length > 0) {
       const optsHtml = field.options.map((opt) =>
         `<option value="${this.escapeHtml(opt)}" ${opt === field.value ? "selected" : ""}>${this.escapeHtml(opt)}</option>`
@@ -94,20 +227,19 @@ const App = {
       return `
         <div class="quick-item">
           <label>${this.escapeHtml(field.title)}</label>
-          <select onchange="App.updateQuickValue(${formIdx}, '${field.id}', this.value)">
+          <select onchange="App.updateQuickValue(${formIdx}, '${safeFieldId}', this.value)">
             ${optsHtml}
           </select>
         </div>
       `;
-    } else {
-      return `
-        <div class="quick-item">
-          <label>${this.escapeHtml(field.title)}</label>
-          <input type="text" value="${this.escapeHtml(field.value || "")}"
-                 onchange="App.updateQuickValue(${formIdx}, '${field.id}', this.value)" />
-        </div>
-      `;
     }
+    return `
+      <div class="quick-item">
+        <label>${this.escapeHtml(field.title)}</label>
+        <input type="text" value="${this.escapeHtml(field.value || "")}"
+               onchange="App.updateQuickValue(${formIdx}, '${safeFieldId}', this.value)" />
+      </div>
+    `;
   },
 
   // 主畫面切換選項時即時記憶
@@ -214,7 +346,7 @@ const App = {
     }
   },
 
-  // 將新解析出的欄位與既有設定合併（若是「重新更新」則保留舊設定）
+  // 將新解析出的欄位與既有設定合併（若是「重新更新」則保留舊設定與群組）
   prepareConfigEditor(parsedData) {
     const existingForm = this.editingIndex >= 0 ? this.forms[this.editingIndex] : null;
 
@@ -239,6 +371,7 @@ const App = {
     this.editingForm = {
       id: existingForm ? existingForm.id : `form_${Date.now()}`,
       title: parsedData.title,
+      group: existingForm ? (existingForm.group || "") : (this.activeTab !== TAB_ALL && this.activeTab !== TAB_UNGROUPED ? this.activeTab : ""),
       url: parsedData.url,
       fields: parsedData.fields
     };
@@ -263,7 +396,14 @@ const App = {
 
     document.getElementById("config-header-title").textContent = `設定 表單 ${labelLetter}`;
     document.getElementById("config-form-title").value = f.title;
+    document.getElementById("config-form-group").value = f.group || "";
     document.getElementById("config-form-url").value = f.url;
+
+    // 填充既有群組提示清單
+    const existingGroups = [...new Set(this.forms.map((item) => (item.group || "").trim()).filter(Boolean))];
+    document.getElementById("group-suggestions").innerHTML = existingGroups
+      .map((g) => `<option value="${this.escapeHtml(g)}"></option>`)
+      .join("");
 
     const listEl = document.getElementById("config-fields-list");
     listEl.innerHTML = f.fields.map((field, idx) => {
@@ -322,6 +462,7 @@ const App = {
 
   saveConfigEditor() {
     this.editingForm.title = document.getElementById("config-form-title").value.trim() || "未命名表單";
+    this.editingForm.group = document.getElementById("config-form-group").value.trim();
     this.editingForm.url = document.getElementById("config-form-url").value.trim();
 
     if (this.editingIndex >= 0) {
@@ -348,16 +489,17 @@ const App = {
   renderManageList() {
     const el = document.getElementById("manage-forms-list");
     if (this.forms.length === 0) {
-      el.innerHTML = `<p class="muted">目前尚無任何表單。</p>`;
+      el.innerHTML = `<p style="color:var(--muted);">目前尚無任何表單。</p>`;
       return;
     }
 
     el.innerHTML = this.forms.map((f, idx) => {
       const letter = this.getFormLetter(idx);
+      const groupTag = (f.group || "").trim() ? ` [${this.escapeHtml(f.group.trim())}]` : "";
       return `
         <div class="manage-row">
           <div class="manage-info">
-            <strong>表單 ${letter}：${this.escapeHtml(f.title)}</strong>
+            <strong>表單 ${letter}${groupTag}：${this.escapeHtml(f.title)}</strong>
             <small>共 ${f.fields.length} 個欄位</small>
           </div>
           <div class="manage-actions">
@@ -399,7 +541,7 @@ const App = {
 
   exportBackupJson() {
     const payload = {
-      version: "3.0",
+      version: "3.1",
       exportedAt: new Date().toISOString(),
       forms: this.forms
     };
