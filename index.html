@@ -29,6 +29,38 @@
       --danger: #dc2626;
       --success: #16a34a;
     }
+/* ==========================================================================
+   功能說明：FormGo 表單列表左右切換滑動過場動畫（GPU 硬體加速，180ms 輕量級）
+   ========================================================================== */
+@keyframes slideInFromLeft {
+  from {
+    opacity: 0.35;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInFromRight {
+  from {
+    opacity: 0.35;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.tab-slide-left {
+  animation: slideInFromLeft 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-slide-right {
+  animation: slideInFromRight 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 32px; }
     .hidden { display: none !important; }
