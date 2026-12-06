@@ -662,8 +662,8 @@ const App = {
         return;
       }
 
-      // 2. 避開下拉選單、按鈕、輸入框與頁籤列本身，避免干擾原本操作
-      if (e.target.closest("select, input, textarea, button, a, label, #home-tabs-bar")) {
+      // 2. 避開按鈕、輸入框與頁籤列本身，避免干擾原本操作
+      if (e.target.closest("input, textarea, button, a, label, #home-tabs-bar")) {
         isTracking = false;
         return;
       }
