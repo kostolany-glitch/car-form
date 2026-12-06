@@ -1,10 +1,20 @@
 /**
  * 檔案名稱：app.js
- * 功能說明：每日公務車報表啟動器 V3 核心控制邏輯，負責車種動態頁籤篩選與狀態記憶、緊湊型左右並排主畫面渲染、表單解析與逐題預填設定、網址組裝啟動與系統備份管理
+ * 功能說明：每日公務車報表啟動器 V3（FormGo）核心控制邏輯，負責車種動態頁籤篩選與狀態記憶、
+ *          手機端左右滑動手勢切換頁籤（含防誤觸與系統手勢避讓）、緊湊型左右並排主畫面渲染、
+ *          表單解析與逐題預填設定、網址組裝啟動與系統備份管理
  */
 
 const TAB_ALL = "__ALL__";
 const TAB_UNGROUPED = "__UNGROUPED__";
+
+// 手機左右滑動切換頁籤的手勢參數設定
+const SWIPE_CONFIG = {
+  minDistance: 50,      // 觸發切換的最小水平滑動距離 (px)
+  edgeGuard: 25,        // 左右螢幕邊緣保留區，避免與系統返回手勢衝突 (px)
+  directionRatio: 1.5,  // 水平位移需大於垂直位移的倍數，防止上下捲動誤觸
+  maxDuration: 800      // 單次滑動最大時間上限 (ms)，過慢的拖曳不視為切換手勢
+};
 
 const App = {
   forms: [],
@@ -46,11 +56,28 @@ const App = {
   },
 
   setActiveTab(tabKey) {
+    if (this.activeTab === tabKey) return;
     this.activeTab = tabKey;
     try {
       localStorage.setItem(this.getActiveTabStorageKey(), tabKey);
     } catch (e) {}
     this.renderHome();
+  },
+
+  // 依據左右滑動方向切換至相鄰頁籤（滑到最頭或最尾時停在原地，不循環）
+  stepTabBySwipe(direction) {
+    const tabs = this.getAvailableTabs();
+    if (tabs.length <= 1) return;
+
+    const currentIndex = tabs.findIndex((t) => t.key === this.activeTab);
+    if (currentIndex === -1) return;
+
+    // direction === "next" 代表手指往左滑（前往右側下一個頁籤）
+    // direction === "prev" 代表手指往右滑（返回左側上一個頁籤）
+    const targetIndex = direction === "next" ? currentIndex + 1 : currentIndex - 1;
+    if (targetIndex < 0 || targetIndex >= tabs.length) return;
+
+    this.setActiveTab(tabs[targetIndex].key);
   },
 
   getFormLetter(index) {
@@ -127,6 +154,12 @@ const App = {
         const safeKey = this.escapeHtml(t.key).replace(/'/g, "&#39;");
         return `<button type="button" class="tab-pill ${isActive ? "active" : ""}" onclick="App.setActiveTab('${safeKey}')">${this.escapeHtml(t.label)}</button>`;
       }).join("");
+
+      // 若未來頁籤變多，切換時自動將作用中的頁籤捲動至可視範圍
+      const activePill = tabsBar.querySelector(".tab-pill.active");
+      if (activePill && typeof activePill.scrollIntoView === "function") {
+        activePill.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+      }
     } else {
       tabsBar.classList.add("hidden");
     }
@@ -337,259 +370,4 @@ const App = {
         parsed.url = manualUrl.trim().split("?")[0];
       }
       this.closeAddModal();
-      this.prepareConfigEditor(parsed);
-    } catch (err) {
-      errBox.textContent = err.message;
-      errBox.classList.remove("hidden");
-    } finally {
-      this.setLoading(false);
-    }
-  },
-
-  // 將新解析出的欄位與既有設定合併（若是「重新更新」則保留舊設定與群組）
-  prepareConfigEditor(parsedData) {
-    const existingForm = this.editingIndex >= 0 ? this.forms[this.editingIndex] : null;
-
-    if (existingForm) {
-      const oldMap = new Map(existingForm.fields.map((f) => [f.id, f]));
-      parsedData.fields = parsedData.fields.map((newF) => {
-        const oldF = oldMap.get(newF.id);
-        if (oldF) {
-          return {
-            ...newF,
-            mode: oldF.mode,
-            value: newF.options.length > 0 && !newF.options.includes(oldF.value)
-              ? newF.options[0]
-              : oldF.value,
-            showOnHome: oldF.showOnHome
-          };
-        }
-        return newF;
-      });
-    }
-
-    this.editingForm = {
-      id: existingForm ? existingForm.id : `form_${Date.now()}`,
-      title: parsedData.title,
-      group: existingForm ? (existingForm.group || "") : (this.activeTab !== TAB_ALL && this.activeTab !== TAB_UNGROUPED ? this.activeTab : ""),
-      url: parsedData.url,
-      fields: parsedData.fields
-    };
-
-    this.renderConfigEditor();
-    this.showView("view-config");
-  },
-
-  openConfigEditor(formIdx) {
-    this.editingIndex = formIdx;
-    this.editingForm = JSON.parse(JSON.stringify(this.forms[formIdx]));
-    this.renderConfigEditor();
-    this.showView("view-config");
-  },
-
-  // --- 渲染逐題配置後台 ---
-  renderConfigEditor() {
-    const f = this.editingForm;
-    const labelLetter = this.editingIndex >= 0
-      ? this.getFormLetter(this.editingIndex)
-      : this.getFormLetter(this.forms.length);
-
-    document.getElementById("config-header-title").textContent = `設定 表單 ${labelLetter}`;
-    document.getElementById("config-form-title").value = f.title;
-    document.getElementById("config-form-group").value = f.group || "";
-    document.getElementById("config-form-url").value = f.url;
-
-    // 填充既有群組提示清單
-    const existingGroups = [...new Set(this.forms.map((item) => (item.group || "").trim()).filter(Boolean))];
-    document.getElementById("group-suggestions").innerHTML = existingGroups
-      .map((g) => `<option value="${this.escapeHtml(g)}"></option>`)
-      .join("");
-
-    const listEl = document.getElementById("config-fields-list");
-    listEl.innerHTML = f.fields.map((field, idx) => {
-      const hasOptions = field.options && field.options.length > 0;
-      let prefillControl = "";
-
-      if (field.mode === "prefill") {
-        const inputHtml = hasOptions
-          ? `<select onchange="App.onFieldValChange(${idx}, this.value)">
-              ${field.options.map((o) => `<option value="${this.escapeHtml(o)}" ${o === field.value ? "selected" : ""}>${this.escapeHtml(o)}</option>`).join("")}
-             </select>`
-          : `<input type="text" placeholder="輸入預設文字..." value="${this.escapeHtml(field.value || "")}"
-                    oninput="App.onFieldValChange(${idx}, this.value)" />`;
-
-        prefillControl = `
-          <div class="prefill-box">
-            ${inputHtml}
-            <label class="checkbox-row">
-              <input type="checkbox" ${field.showOnHome ? "checked" : ""}
-                     onchange="App.onFieldHomeToggle(${idx}, this.checked)" />
-              <span>顯示於主畫面（出車前可快速切換）</span>
-            </label>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="field-config-card mode-${field.mode}">
-          <div class="field-q-title">${idx + 1}. ${this.escapeHtml(field.title)}</div>
-          <div class="mode-selector">
-            <button type="button" class="${field.mode === "blank" ? "active" : ""}"
-                    onclick="App.onFieldModeChange(${idx}, 'blank')">留白（現場填）</button>
-            <button type="button" class="${field.mode === "prefill" ? "active" : ""}"
-                    onclick="App.onFieldModeChange(${idx}, 'prefill')">預填內容</button>
-            <button type="button" class="${field.mode === "auto_date" ? "active" : ""}"
-                    onclick="App.onFieldModeChange(${idx}, 'auto_date')">自動當天日期</button>
-          </div>
-          ${prefillControl}
-        </div>
-      `;
-    }).join("");
-  },
-
-  onFieldModeChange(idx, newMode) {
-    this.editingForm.fields[idx].mode = newMode;
-    this.renderConfigEditor();
-  },
-
-  onFieldValChange(idx, val) {
-    this.editingForm.fields[idx].value = val;
-  },
-
-  onFieldHomeToggle(idx, checked) {
-    this.editingForm.fields[idx].showOnHome = checked;
-  },
-
-  saveConfigEditor() {
-    this.editingForm.title = document.getElementById("config-form-title").value.trim() || "未命名表單";
-    this.editingForm.group = document.getElementById("config-form-group").value.trim();
-    this.editingForm.url = document.getElementById("config-form-url").value.trim();
-
-    if (this.editingIndex >= 0) {
-      this.forms[this.editingIndex] = this.editingForm;
-    } else {
-      this.forms.push(this.editingForm);
-    }
-
-    this.saveForms();
-    this.editingForm = null;
-    this.editingIndex = -1;
-    this.renderHome();
-    this.showView("view-home");
-  },
-
-  // --- 系統管理頁（排序、刪除、重新抓取、JSON 備份） ---
-  openManageView() {
-    this.renderManageList();
-    document.getElementById("setting-gas-url").value =
-      localStorage.getItem(APP_CONFIG.storageKeys.customGasUrl) || "";
-    this.showView("view-manage");
-  },
-
-  renderManageList() {
-    const el = document.getElementById("manage-forms-list");
-    if (this.forms.length === 0) {
-      el.innerHTML = `<p style="color:var(--muted);">目前尚無任何表單。</p>`;
-      return;
-    }
-
-    el.innerHTML = this.forms.map((f, idx) => {
-      const letter = this.getFormLetter(idx);
-      const groupTag = (f.group || "").trim() ? ` [${this.escapeHtml(f.group.trim())}]` : "";
-      return `
-        <div class="manage-row">
-          <div class="manage-info">
-            <strong>表單 ${letter}${groupTag}：${this.escapeHtml(f.title)}</strong>
-            <small>共 ${f.fields.length} 個欄位</small>
-          </div>
-          <div class="manage-actions">
-            <button class="btn-small" onclick="App.moveForm(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>⬆️</button>
-            <button class="btn-small" onclick="App.moveForm(${idx}, 1)" ${idx === this.forms.length - 1 ? "disabled" : ""}>⬇️</button>
-            <button class="btn-small" onclick="App.openAddModal(${idx})" title="重新抓取更新">🔄</button>
-            <button class="btn-small" onclick="App.openConfigEditor(${idx})" title="編輯欄位">✏️</button>
-            <button class="btn-small btn-danger" onclick="App.deleteForm(${idx})" title="刪除">🗑️</button>
-          </div>
-        </div>
-      `;
-    }).join("");
-  },
-
-  moveForm(idx, dir) {
-    const target = idx + dir;
-    if (target < 0 || target >= this.forms.length) return;
-    const temp = this.forms[idx];
-    this.forms[idx] = this.forms[target];
-    this.forms[target] = temp;
-    this.saveForms();
-    this.renderManageList();
-  },
-
-  deleteForm(idx) {
-    const letter = this.getFormLetter(idx);
-    if (!confirm(`確定要刪除「表單 ${letter}：${this.forms[idx].title}」嗎？`)) return;
-    this.forms.splice(idx, 1);
-    this.saveForms();
-    this.renderManageList();
-  },
-
-  saveCustomGasUrl() {
-    const val = document.getElementById("setting-gas-url").value.trim();
-    if (val) localStorage.setItem(APP_CONFIG.storageKeys.customGasUrl, val);
-    else localStorage.removeItem(APP_CONFIG.storageKeys.customGasUrl);
-    alert("GAS 網址設定已更新");
-  },
-
-  exportBackupJson() {
-    const payload = {
-      version: "3.1",
-      exportedAt: new Date().toISOString(),
-      forms: this.forms
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `公務車報表設定備份_${this.getTodayDateString()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  },
-
-  importBackupJson(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const data = JSON.parse(e.target.result);
-        if (!Array.isArray(data.forms)) throw new Error("備份檔格式不正確");
-        if (!confirm(`確定要匯入這份備份嗎？（將覆蓋目前畫面上 ${this.forms.length} 張表單）`)) return;
-        this.forms = data.forms;
-        this.saveForms();
-        this.renderManageList();
-        alert("備份還原成功！");
-      } catch (err) {
-        alert("匯入失敗：" + err.message);
-      }
-    };
-    reader.readAsText(file, "UTF-8");
-  },
-
-  bindEvents() {
-    document.getElementById("btn-parse-url").addEventListener("click", () => this.handleParseUrl());
-    document.getElementById("input-mhtml-file").addEventListener("change", (e) => {
-      this.handleParseMhtml(e.target.files[0]);
-    });
-    document.getElementById("input-import-json").addEventListener("change", (e) => {
-      this.importBackupJson(e.target.files[0]);
-    });
-  },
-
-  escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-};
-
-document.addEventListener("DOMContentLoaded", () => App.init());
+      this.prepareConfig
