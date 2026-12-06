@@ -154,8 +154,7 @@ const App = {
         const safeKey = this.escapeHtml(t.key).replace(/'/g, "&#39;");
         return `<button type="button" class="tab-pill ${isActive ? "active" : ""}" onclick="App.setActiveTab('${safeKey}')">${this.escapeHtml(t.label)}</button>`;
       }).join("");
-
-      // 若未來頁籤變多，切換時自動將作用中的頁籤捲動至可視範圍
+// 若未來頁籤變多，切換時自動將作用中的頁籤捲動至可視範圍
       const activePill = tabsBar.querySelector(".tab-pill.active");
       if (activePill && typeof activePill.scrollIntoView === "function") {
         activePill.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
