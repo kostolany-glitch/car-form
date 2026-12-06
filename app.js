@@ -80,7 +80,7 @@ const App = {
     this.setActiveTab(tabs[targetIndex].key);
 
     // 觸發列表容器的滑動過場動畫
-    const listContainer = document.getElementById("form-list") || document.querySelector(".form-list");
+    const listContainer = document.getElementById("home-forms-list");
     if (listContainer) {
       const animClass = direction === "next" ? "tab-slide-left" : "tab-slide-right";
       listContainer.classList.remove("tab-slide-left", "tab-slide-right");
