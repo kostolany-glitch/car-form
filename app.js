@@ -64,7 +64,7 @@ const App = {
     this.renderHome();
   },
 
-  // 依據左右滑動方向切換至相鄰頁籤（滑到最頭或最尾時停在原地，不循環）
+  // 功能說明：依據左右滑動方向切換相鄰頁籤（手指往左滑即往左選、首尾不循環），並觸發滑動過場動畫
   stepTabBySwipe(direction) {
     const tabs = this.getAvailableTabs();
     if (tabs.length <= 1) return;
@@ -72,12 +72,21 @@ const App = {
     const currentIndex = tabs.findIndex((t) => t.key === this.activeTab);
     if (currentIndex === -1) return;
 
-    // direction === "next" 代表手指往左滑（前往右側下一個頁籤）
-    // direction === "prev" 代表手指往右滑（返回左側上一個頁籤）
-    const targetIndex = direction === "next" ? currentIndex + 1 : currentIndex - 1;
+    // direction === "next"（手指往左滑）-> 改為 - 1（往左選取頁籤）
+    // direction === "prev"（手指往右滑）-> 改為 + 1（往右選取頁籤）
+    const targetIndex = direction === "next" ? currentIndex - 1 : currentIndex + 1;
     if (targetIndex < 0 || targetIndex >= tabs.length) return;
 
     this.setActiveTab(tabs[targetIndex].key);
+
+    // 觸發列表容器的滑動過場動畫
+    const listContainer = document.getElementById("form-list") || document.querySelector(".form-list");
+    if (listContainer) {
+      const animClass = direction === "next" ? "tab-slide-left" : "tab-slide-right";
+      listContainer.classList.remove("tab-slide-left", "tab-slide-right");
+      void listContainer.offsetWidth;
+      listContainer.classList.add(animClass);
+    }
   },
 
   getFormLetter(index) {
