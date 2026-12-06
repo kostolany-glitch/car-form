@@ -1,6 +1,6 @@
 <!--
   檔案名稱：index.html
-  功能說明：每日公務車報表啟動器 V3 主畫面結構與樣式表，包含精簡單行頂部列、動態車種頁籤列、緊湊型左右並排啟動卡片、逐題設定後台與備份管理介面
+  功能說明：FormGo 主畫面結構與樣式表，包含精簡單行頂部列、動態車種頁籤列、緊湊型左右並排啟動卡片、逐題設定後台與備份管理介面
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -13,8 +13,10 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#1e293b" />
-  <title>每日公務車報表啟動器</title>
-  <link rel="manifest" href="manifest.json" />
+    <!-- 功能說明：設定瀏覽器分頁標題與 iOS 加入主畫面時的 App 名稱 -->
+    <title>FormGo - Google 表單快速預填啟動器</title>
+    <meta name="apple-mobile-web-app-title" content="FormGo" />
+    <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --bg: #f1f5f9;
@@ -251,7 +253,7 @@
           <input type="text" id="config-form-title" />
         </div>
         <div class="form-group">
-          <label>車種／群組頁籤（選填，例如：子抹車、視力車）</label>
+          <label>車種／群組頁籤（選填）</label>
           <input type="text" id="config-form-group" list="group-suggestions" placeholder="輸入或從下方選擇既有群組..." />
           <datalist id="group-suggestions"></datalist>
         </div>
