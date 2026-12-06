@@ -1,9 +1,9 @@
 /**
  * 檔案名稱：sw.js
- * 功能說明：PWA Service Worker 離線快取與版本管理腳本，採用網路優先策略確保每次開啟皆能取得 GitHub 最新版程式，無網路時自動切換本機快取
+ * 功能說明：PWA Service Worker 離線快取與版本管理腳本，採用網路優先策略確保每次開啟皆能取得 GitHub 最新版程式，無網路時自動切換本機快取（含自製圖示快取）
  */
 
-const CACHE_NAME = "vehicle-form-launcher-v3.1";
+const CACHE_NAME = "vehicle-form-launcher-v3.2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,7 +11,9 @@ const ASSETS = [
   "./fetcher.js",
   "./parser.js",
   "./app.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 // 安裝時快取核心靜態檔案並立即接管
