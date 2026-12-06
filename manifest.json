@@ -1,7 +1,7 @@
 {
   "_comment": "PWA 應用程式設定檔：定義名稱、啟動網址與自製桌面圖示路徑",
-  "name": "每日公務車報表啟動器",
-  "short_name": "每日公務車報表",
+  "name": "FormGo - Google 表單快速預填啟動器",
+  "short_name": "FormGo",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
