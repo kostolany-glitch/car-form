@@ -64,7 +64,7 @@ const App = {
     this.renderHome();
   },
 
-  // 功能說明：依據左右滑動方向切換相鄰頁籤（手指往左滑即往左選、首尾不循環），並觸發滑動過場動畫
+  // 功能說明：依據左右滑動方向切換相鄰頁籤（手指往左滑則頁籤向右跳選、首尾不循環），並觸發滑動過場動畫
   stepTabBySwipe(direction) {
     const tabs = this.getAvailableTabs();
     if (tabs.length <= 1) return;
@@ -72,9 +72,9 @@ const App = {
     const currentIndex = tabs.findIndex((t) => t.key === this.activeTab);
     if (currentIndex === -1) return;
 
-    // direction === "next"（手指往左滑）-> 改為 - 1（往左選取頁籤）
-    // direction === "prev"（手指往右滑）-> 改為 + 1（往右選取頁籤）
-    const targetIndex = direction === "next" ? currentIndex - 1 : currentIndex + 1;
+    // direction === "next"（手指往左滑）-> + 1（頁籤往右跳選）
+    // direction === "prev"（手指往右滑）-> - 1（頁籤往左跳選）
+    const targetIndex = direction === "next" ? currentIndex + 1 : currentIndex - 1;
     if (targetIndex < 0 || targetIndex >= tabs.length) return;
 
     this.setActiveTab(tabs[targetIndex].key);
@@ -163,11 +163,12 @@ const App = {
         const safeKey = this.escapeHtml(t.key).replace(/'/g, "&#39;");
         return `<button type="button" class="tab-pill ${isActive ? "active" : ""}" onclick="App.setActiveTab('${safeKey}')">${this.escapeHtml(t.label)}</button>`;
       }).join("");
-// 若未來頁籤變多，切換時自動將作用中的頁籤捲動至可視範圍
+      // 若未來頁籤變多，切換時自動將作用中的頁籤捲動至中央可視範圍
       const activePill = tabsBar.querySelector(".tab-pill.active");
       if (activePill && typeof activePill.scrollIntoView === "function") {
-        activePill.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+        activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
       }
+
     } else {
       tabsBar.classList.add("hidden");
     }

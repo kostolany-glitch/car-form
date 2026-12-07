@@ -29,38 +29,39 @@
       --danger: #dc2626;
       --success: #16a34a;
     }
-/* ==========================================================================
-   功能說明：FormGo 表單列表左右切換滑動過場動畫（GPU 硬體加速，180ms 輕量級）
-   ========================================================================== */
-@keyframes slideInFromLeft {
-  0% {
-    opacity: 0;
-    transform: translateX(-36px);
+  /* ==========================================================================
+     功能說明：FormGo 表單列表左右切換滑動過場動畫（GPU 硬體加速，260ms 阻尼滑順版）
+     ========================================================================== */
+  @keyframes slideInFromLeft {
+    0% {
+      opacity: 0.35;
+      transform: translateX(-26px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
   }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
 
-@keyframes slideInFromRight {
-  0% {
-    opacity: 0;
-    transform: translateX(36px);
+  @keyframes slideInFromRight {
+    0% {
+      opacity: 0.35;
+      transform: translateX(26px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+    }
   }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
+
+  .tab-slide-left {
+    animation: slideInFromLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-}
 
-.tab-slide-left {
-  animation: slideInFromLeft 0.38s cubic-bezier(0.33, 1, 0.68, 1);
-}
+  .tab-slide-right {
+    animation: slideInFromRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 
-.tab-slide-right {
-  animation: slideInFromRight 0.38s cubic-bezier(0.33, 1, 0.68, 1);
-}
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 32px; }
     .hidden { display: none !important; }
