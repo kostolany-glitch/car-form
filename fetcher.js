@@ -1,6 +1,7 @@
 /**
  * 檔案名稱：fetcher.js
- * 功能說明：FormGo（自用版）表單資料擷取模組，負責透過個人 GAS 代理抓取 Google 表單原始碼，並支援本機 .mhtml 檔案離線解碼。
+ * 功能說明：FormGo（自用版）表單資料擷取模組，負責驗證 Google 表單網址格式與白名單、
+ *          透過個人 GAS 代理抓取表單原始碼（含請求超時防呆），並支援本機 .mhtml 檔案離線解碼。
  */
 const FormFetcher = {
   getGasUrl() {
@@ -8,27 +9,70 @@ const FormFetcher = {
     return (custom && custom.trim()) ? custom.trim() : APP_CONFIG.defaultGasUrl;
   },
 
-  async fetchFromUrl(targetUrl) {
-    const url = targetUrl.trim();
-    if (!url) throw new Error("請輸入 Google 表單網址");
+  /**
+   * 驗證網址是否為有效的 Google 表單填答網址，並檢查是否符合 config.js 中的白名單設定。
+   * 回傳 { ok: boolean, url?: string, errorKey?: string }
+   */
+  validateFormUrl(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    if (!url) {
+      return { ok: false, errorKey: "err_empty_url" };
+    }
     if (url.includes("/edit")) {
-      throw new Error("你貼成「後台編輯網址 (/edit)」了，請改貼「填答網址 (/viewform 或 forms.gle)」");
+      return { ok: false, errorKey: "err_edit_url" };
     }
 
-    // 核心防線：僅允許傳送 Google 表單網域至 GAS，避免無效請求消耗配額
+    // 核心防線：僅允許 Google 表單網域
     if (!/^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/i.test(url)) {
-      throw new Error("網址格式不符，僅支援 docs.google.com/forms/ 或 forms.gle/ 開頭的網址");
+      return { ok: false, errorKey: "err_invalid_domain" };
     }
+
+    // 白名單檢查：若 WHITELIST_FORMS 為空陣列則預設放行所有 Google Forms 網址
+    const whitelist = Array.isArray(APP_CONFIG.WHITELIST_FORMS)
+      ? APP_CONFIG.WHITELIST_FORMS.map((item) => String(item || "").trim()).filter(Boolean)
+      : [];
+
+    if (whitelist.length > 0) {
+      const lowerUrl = url.toLowerCase();
+      const matched = whitelist.some((pattern) => lowerUrl.includes(pattern.toLowerCase()));
+      if (!matched) {
+        return { ok: false, errorKey: "err_not_whitelisted" };
+      }
+    }
+
+    return { ok: true, url };
+  },
+
+  async fetchFromUrl(targetUrl) {
+    const check = this.validateFormUrl(targetUrl);
+    if (!check.ok) {
+      const err = new Error(check.errorKey);
+      err.i18nKey = check.errorKey;
+      throw err;
+    }
+    const url = check.url;
 
     const gasUrl = this.getGasUrl();
-    if (!gasUrl) throw new Error("尚未設定 GAS 轉譯網址");
+    if (!gasUrl) {
+      const err = new Error("err_no_gas_url");
+      err.i18nKey = "err_no_gas_url";
+      throw err;
+    }
 
     const requestUrl = `${gasUrl}?url=${encodeURIComponent(url)}`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 秒超時防呆
+
     let response;
     try {
-      response = await fetch(requestUrl);
+      response = await fetch(requestUrl, { signal: controller.signal });
     } catch (e) {
-      throw new Error("網路連線失敗，請檢查手機網路狀態");
+      const key = e.name === "AbortError" ? "err_fetch_timeout" : "err_network_fail";
+      const err = new Error(key);
+      err.i18nKey = key;
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
     }
 
     // 防止 GAS 權限異常或配額滿載時回傳 HTML 頁面，導致 JSON 解析噴出亂碼
@@ -36,11 +80,15 @@ const FormFetcher = {
     try {
       data = await response.json();
     } catch (e) {
-      throw new Error("GAS 回應格式異常（請確認 GAS 部署權限是否設為「所有人」，或當日配額已滿）");
+      const err = new Error("err_gas_bad_json");
+      err.i18nKey = "err_gas_bad_json";
+      throw err;
     }
 
-    if (!data.ok) {
-      throw new Error(data.error || "GAS 抓取表單失敗");
+    if (!data || !data.ok) {
+      const err = new Error((data && data.error) || "err_gas_failed");
+      if (!data || !data.error) err.i18nKey = "err_gas_failed";
+      throw err;
     }
     return { html: data.html, sourceUrl: url };
   },

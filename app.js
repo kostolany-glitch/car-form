@@ -1,34 +1,175 @@
 /**
  * 檔案名稱：app.js
- * 功能說明：每日公務車報表啟動器 V3（FormGo）核心控制邏輯，負責車種動態頁籤篩選與狀態記憶、
- *          手機端左右滑動手勢切換頁籤（含防誤觸與系統手勢避讓）、緊湊型左右並排主畫面渲染、
- *          表單解析與逐題預填設定、網址組裝啟動與系統備份管理
+ * 功能說明：每日公務車報表啟動器 V3（FormGo）核心控制邏輯，負責中英雙語切換與記憶、
+ *          深淺主題切換與記憶、車種動態頁籤篩選（純點擊切換，無滑動誤觸）、
+ *          表單解析與逐題預填設定、網址白名單驗證、一鍵 LINE 分享 .txt 備份檔與教學文字、
+ *          .txt 通用備份匯出與還原，以及非阻塞式狀態指示提示。
  */
 
 const TAB_ALL = "__ALL__";
 const TAB_UNGROUPED = "__UNGROUPED__";
-
-// 手機左右滑動切換頁籤的手勢參數設定
-const SWIPE_CONFIG = {
-  minDistance: 50,      // 觸發切換的最小水平滑動距離 (px)
-  edgeGuard: 25,        // 左右螢幕邊緣保留區，避免與系統返回手勢衝突 (px)
-  directionRatio: 1.5,  // 水平位移需大於垂直位移的倍數，防止上下捲動誤觸
-  maxDuration: 800      // 單次滑動最大時間上限 (ms)，過慢的拖曳不視為切換手勢
-};
 
 const App = {
   forms: [],
   activeTab: TAB_ALL,
   editingForm: null,
   editingIndex: -1, // -1 代表新增，>=0 代表編輯或覆蓋既有表單
+  toastTimer: null,
 
   init() {
+    this.loadLang();
+    this.loadTheme();
     this.loadForms();
     this.loadActiveTab();
     this.bindEvents();
+    this.applyI18n();
     this.renderHome();
   },
 
+  // --- 語系切換與記憶 ---
+  getLangStorageKey() {
+    return (APP_CONFIG.storageKeys && APP_CONFIG.storageKeys.lang) || "formgo_lang_v1";
+  },
+
+  loadLang() {
+    try {
+      const saved = localStorage.getItem(this.getLangStorageKey());
+      I18N.setLang(saved === "en" ? "en" : "zh");
+    } catch (e) {
+      I18N.setLang("zh");
+    }
+  },
+
+  toggleLang() {
+    const next = I18N.currentLang === "zh" ? "en" : "zh";
+    I18N.setLang(next);
+    try {
+      localStorage.setItem(this.getLangStorageKey(), next);
+    } catch (e) {}
+    this.applyI18n();
+    this.renderHome();
+    if (!document.getElementById("view-config").classList.contains("hidden") && this.editingForm) {
+      this.renderConfigEditor();
+    }
+    if (!document.getElementById("view-manage").classList.contains("hidden")) {
+      this.renderManageList();
+    }
+  },
+
+  applyI18n() {
+    document.documentElement.lang = I18N.currentLang === "en" ? "en" : "zh-Hant";
+    document.title = I18N.t("page_title");
+
+    const setText = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = I18N.t(key);
+    };
+    const setAttr = (id, attr, key) => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute(attr, I18N.t(key));
+    };
+
+    // 主畫面頂部與空狀態
+    setText("home-header-title", "app_title");
+    setText("btn-lang-toggle", "btn_lang_toggle");
+    setAttr("btn-lang-toggle", "title", "lang_toggle_title");
+    setAttr("btn-theme-toggle", "title", "theme_toggle_title");
+    setText("btn-header-add", "btn_add");
+    setText("btn-header-manage", "btn_manage");
+    setText("btn-home-share", "btn_share_colleague");
+    setText("home-empty-desc", "empty_desc");
+    setText("btn-add-first", "btn_add_first");
+
+    // 編輯後台
+    setText("btn-config-cancel-top", "btn_cancel");
+    setText("label-config-title", "label_form_title");
+    setText("label-config-group", "label_form_group");
+    setAttr("config-form-group", "placeholder", "placeholder_form_group");
+    setText("label-config-url", "label_form_url");
+    setText("btn-config-discard", "btn_discard");
+    setText("btn-config-save", "btn_save_config");
+
+    // 管理頁
+    setText("manage-header-title", "manage_header");
+    setText("btn-manage-back", "btn_back_home");
+    setText("manage-list-heading", "manage_list_title");
+    setText("manage-backup-heading", "backup_title");
+    setText("manage-backup-desc", "backup_desc");
+    setText("btn-manage-share", "btn_share_colleague");
+    setText("btn-export-txt", "btn_export_txt");
+    setText("span-import-txt", "btn_import_txt");
+    setText("gas-advanced-summary", "gas_advanced_summary");
+    setAttr("setting-gas-url", "placeholder", "gas_placeholder");
+    setText("btn-save-gas", "btn_save_gas");
+
+    // 新增彈窗
+    setText("modal-url-label", "modal_url_label");
+    setText("btn-parse-url", "btn_parse_url");
+    setText("modal-divider-or", "modal_or_mhtml");
+    setText("modal-pick-mhtml-text", "modal_pick_mhtml");
+    setText("btn-add-close", "btn_close");
+  },
+
+  // --- 深淺主題切換與記憶 ---
+  getThemeStorageKey() {
+    return (APP_CONFIG.storageKeys && APP_CONFIG.storageKeys.theme) || "formgo_theme_v1";
+  },
+
+  loadTheme() {
+    try {
+      const saved = localStorage.getItem(this.getThemeStorageKey());
+      if (saved === "dark" || saved === "light") {
+        this.applyTheme(saved);
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+        this.updateThemeMeta();
+      }
+    } catch (e) {}
+  },
+
+  isEffectiveDark() {
+    const attr = document.documentElement.getAttribute("data-theme");
+    if (attr === "dark") return true;
+    if (attr === "light") return false;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  },
+
+  applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    this.updateThemeMeta();
+  },
+
+  updateThemeMeta() {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", this.isEffectiveDark() ? "#0f172a" : "#1e293b");
+    }
+  },
+
+  toggleTheme() {
+    const next = this.isEffectiveDark() ? "light" : "dark";
+    this.applyTheme(next);
+    try {
+      localStorage.setItem(this.getThemeStorageKey(), next);
+    } catch (e) {}
+    this.showToast(I18N.t(next === "dark" ? "toast_theme_dark" : "toast_theme_light"), "info", 1800);
+  },
+
+  // --- 狀態指示 Toast ---
+  showToast(message, type = "info", duration = 2800) {
+    const toast = document.getElementById("status-toast");
+    if (!toast) return;
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+
+    toast.textContent = message;
+    toast.className = `status-toast ${type}`;
+
+    this.toastTimer = setTimeout(() => {
+      toast.classList.add("hidden");
+    }, duration);
+  },
+
+  // --- 資料存取 ---
   getActiveTabStorageKey() {
     return (APP_CONFIG.storageKeys && APP_CONFIG.storageKeys.activeTab) || "car_form_active_tab";
   },
@@ -36,7 +177,8 @@ const App = {
   loadForms() {
     try {
       const saved = localStorage.getItem(APP_CONFIG.storageKeys.forms);
-      this.forms = saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : [];
+      this.forms = Array.isArray(parsed) ? parsed : [];
     } catch (e) {
       this.forms = [];
     }
@@ -62,31 +204,6 @@ const App = {
       localStorage.setItem(this.getActiveTabStorageKey(), tabKey);
     } catch (e) {}
     this.renderHome();
-  },
-
-  // 功能說明：依據左右滑動方向切換相鄰頁籤（手指往左滑則頁籤向右跳選、首尾不循環），並觸發滑動過場動畫
-  stepTabBySwipe(direction) {
-    const tabs = this.getAvailableTabs();
-    if (tabs.length <= 1) return;
-
-    const currentIndex = tabs.findIndex((t) => t.key === this.activeTab);
-    if (currentIndex === -1) return;
-
-    // direction === "next"（手指往左滑）-> + 1（頁籤往右跳選）
-    // direction === "prev"（手指往右滑）-> - 1（頁籤往左跳選）
-    const targetIndex = direction === "next" ? currentIndex + 1 : currentIndex - 1;
-    if (targetIndex < 0 || targetIndex >= tabs.length) return;
-
-    this.setActiveTab(tabs[targetIndex].key);
-
-    // 觸發列表容器的滑動過場動畫
-    const listContainer = document.getElementById("home-forms-list");
-    if (listContainer) {
-      const animClass = direction === "next" ? "tab-slide-right" : "tab-slide-left";
-      listContainer.classList.remove("tab-slide-left", "tab-slide-right");
-      void listContainer.offsetWidth;
-      listContainer.classList.add(animClass);
-    }
   },
 
   getFormLetter(index) {
@@ -122,11 +239,10 @@ const App = {
       }
     });
 
-    const tabs = [{ key: TAB_ALL, label: "全部" }];
+    const tabs = [{ key: TAB_ALL, label: I18N.t("tab_all") }];
     groups.forEach((g) => tabs.push({ key: g, label: g }));
-    // 只有同時存在「已分組」與「未分組」表單時，才額外顯示「未分類」頁籤
     if (groups.length > 0 && hasUngrouped) {
-      tabs.push({ key: TAB_UNGROUPED, label: "未分類" });
+      tabs.push({ key: TAB_UNGROUPED, label: I18N.t("tab_ungrouped") });
     }
     return tabs;
   },
@@ -136,15 +252,18 @@ const App = {
     const container = document.getElementById("home-forms-list");
     const emptyState = document.getElementById("home-empty-state");
     const tabsBar = document.getElementById("home-tabs-bar");
+    const shareBtn = document.getElementById("btn-home-share");
 
     if (this.forms.length === 0) {
       container.innerHTML = "";
       tabsBar.classList.add("hidden");
+      if (shareBtn) shareBtn.classList.add("hidden");
       emptyState.classList.remove("hidden");
       return;
     }
 
     emptyState.classList.add("hidden");
+    if (shareBtn) shareBtn.classList.remove("hidden");
 
     // 1. 渲染動態頁籤列並檢查記憶頁籤是否仍有效
     const tabs = this.getAvailableTabs();
@@ -163,17 +282,16 @@ const App = {
         const safeKey = this.escapeHtml(t.key).replace(/'/g, "&#39;");
         return `<button type="button" class="tab-pill ${isActive ? "active" : ""}" onclick="App.setActiveTab('${safeKey}')">${this.escapeHtml(t.label)}</button>`;
       }).join("");
-      // 若未來頁籤變多，切換時自動將作用中的頁籤捲動至中央可視範圍
+
       const activePill = tabsBar.querySelector(".tab-pill.active");
       if (activePill && typeof activePill.scrollIntoView === "function") {
         activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
       }
-
     } else {
       tabsBar.classList.add("hidden");
     }
 
-    // 2. 篩選目前頁籤對應的表單（保留原始索引 _origIdx 供操作使用）
+    // 2. 篩選目前頁籤對應的表單
     const filteredForms = this.forms
       .map((form, origIdx) => ({ form, origIdx }))
       .filter(({ form }) => {
@@ -183,42 +301,40 @@ const App = {
         return g === this.activeTab;
       });
 
-    // 3. 渲染緊湊卡片
+    // 3. 渲染極簡大按鈕卡片
     container.innerHTML = filteredForms.map(({ form, origIdx }) => {
       const letter = this.getFormLetter(origIdx);
       const groupName = (form.group || "").trim();
       const showGroupBadge = this.activeTab === TAB_ALL && groupName !== "";
-      const quickFields = form.fields.filter((f) => f.mode === "prefill" && f.showOnHome);
+      const fields = Array.isArray(form.fields) ? form.fields : [];
+      const quickFields = fields.filter((f) => f.mode === "prefill" && f.showOnHome);
 
       let actionAreaHtml = "";
       if (quickFields.length === 1) {
-        // 單一變動欄位（如車號）：左右並排，防誤觸且單手大拇指順手
         const controlHtml = this.renderInlineFieldControl(origIdx, quickFields[0]);
         actionAreaHtml = `
           <div class="action-row-inline">
             ${controlHtml}
             <button type="button" class="btn-launch-inline" onclick="App.launchForm(${origIdx})">
-              🚀 啟動
+              ${this.escapeHtml(I18N.t("btn_launch"))}
             </button>
           </div>
         `;
       } else if (quickFields.length === 0) {
-        // 無主畫面快選欄位
         actionAreaHtml = `
           <div class="action-row-single">
             <button type="button" class="btn-launch-inline" onclick="App.launchForm(${origIdx})">
-              🚀 啟動 表單 ${letter}
+              ${this.escapeHtml(I18N.t("btn_launch_form", { letter }))}
             </button>
           </div>
         `;
       } else {
-        // 2 個以上欄位：緊湊上下排列
         const stackedControls = quickFields.map((f) => this.renderStackedQuickControl(origIdx, f)).join("");
         actionAreaHtml = `
           <div class="quick-controls">${stackedControls}</div>
           <div class="action-row-single">
             <button type="button" class="btn-launch-inline" onclick="App.launchForm(${origIdx})">
-              🚀 啟動 表單 ${letter}
+              ${this.escapeHtml(I18N.t("btn_launch_form", { letter }))}
             </button>
           </div>
         `;
@@ -228,11 +344,11 @@ const App = {
         <div class="card form-card">
           <div class="card-header">
             <div class="card-title-wrap">
-              <span class="badge">表單 ${letter}</span>
+              <span class="badge">${this.escapeHtml(I18N.t("form_badge", { letter }))}</span>
               ${showGroupBadge ? `<span class="badge-group">${this.escapeHtml(groupName)}</span>` : ""}
               <h2 class="card-title" title="${this.escapeHtml(form.title)}">${this.escapeHtml(form.title)}</h2>
             </div>
-            <button type="button" class="btn-icon" onclick="App.openConfigEditor(${origIdx})" title="設定欄位">⚙️</button>
+            <button type="button" class="btn-icon" onclick="App.openConfigEditor(${origIdx})" title="${this.escapeHtml(I18N.t("btn_config_fields"))}">⚙️</button>
           </div>
           ${actionAreaHtml}
         </div>
@@ -284,10 +400,9 @@ const App = {
     `;
   },
 
-  // 主畫面切換選項時即時記憶
   updateQuickValue(formIdx, fieldId, newVal) {
     const form = this.forms[formIdx];
-    if (!form) return;
+    if (!form || !Array.isArray(form.fields)) return;
     const field = form.fields.find((f) => f.id === fieldId);
     if (field) {
       field.value = newVal;
@@ -299,7 +414,7 @@ const App = {
   launchForm(formIdx) {
     const form = this.forms[formIdx];
     if (!form || !form.url) {
-      alert("此表單缺少有效網址，請進入設定檢查");
+      this.showToast(I18N.t("err_missing_launch_url"), "error");
       return;
     }
 
@@ -307,7 +422,7 @@ const App = {
     params.set("usp", "pp_url");
     const today = this.getTodayDateString();
 
-    form.fields.forEach((f) => {
+    (form.fields || []).forEach((f) => {
       if (f.mode === "blank") return;
       if (f.mode === "auto_date") {
         params.append(f.id, today);
@@ -317,6 +432,7 @@ const App = {
     });
 
     const finalUrl = `${form.url}?${params.toString()}`;
+    this.showToast(I18N.t("toast_launching"), "success", 2000);
     window.open(finalUrl, "_blank");
   },
 
@@ -325,8 +441,8 @@ const App = {
     this.editingIndex = targetUpdateIndex;
     document.getElementById("modal-title").textContent =
       targetUpdateIndex >= 0
-        ? `🔄 重新抓取更新（表單 ${this.getFormLetter(targetUpdateIndex)}）`
-        : "＋ 新增 Google 表單";
+        ? I18N.t("modal_update_title", { letter: this.getFormLetter(targetUpdateIndex) })
+        : I18N.t("modal_add_title");
     document.getElementById("input-form-url").value =
       targetUpdateIndex >= 0 ? this.forms[targetUpdateIndex].url : "";
     document.getElementById("input-mhtml-file").value = "";
@@ -338,18 +454,23 @@ const App = {
     document.getElementById("add-modal").classList.add("hidden");
   },
 
-  setLoading(isLoading, text = "正在透過雲端解析表單結構...") {
+  setLoading(isLoading, text) {
     const overlay = document.getElementById("loading-overlay");
-    document.getElementById("loading-text").textContent = text;
+    document.getElementById("loading-text").textContent = text || I18N.t("loading_cloud");
     if (isLoading) overlay.classList.remove("hidden");
     else overlay.classList.add("hidden");
+  },
+
+  resolveErrorMessage(err) {
+    if (err && err.i18nKey) return I18N.t(err.i18nKey);
+    return (err && err.message) ? err.message : String(err);
   },
 
   async handleParseUrl() {
     const url = document.getElementById("input-form-url").value;
     const errBox = document.getElementById("modal-error");
     errBox.classList.add("hidden");
-    this.setLoading(true);
+    this.setLoading(true, I18N.t("loading_cloud"));
 
     try {
       const { html, sourceUrl } = await FormFetcher.fetchFromUrl(url);
@@ -357,7 +478,7 @@ const App = {
       this.closeAddModal();
       this.prepareConfigEditor(parsed);
     } catch (err) {
-      errBox.textContent = err.message;
+      errBox.textContent = this.resolveErrorMessage(err);
       errBox.classList.remove("hidden");
     } finally {
       this.setLoading(false);
@@ -368,32 +489,40 @@ const App = {
     if (!file) return;
     const errBox = document.getElementById("modal-error");
     errBox.classList.add("hidden");
-    this.setLoading(true, "正在解碼離線 MHTML 檔案...");
+    this.setLoading(true, I18N.t("loading_mhtml"));
 
     try {
       const { html } = await FormFetcher.readMhtmlFile(file);
       const parsed = FormParser.parseHtml(html);
       if (!parsed.url) {
-        const manualUrl = prompt("此離線檔未包含表單網址，請貼上該 Google 表單的填答網址 (viewform)：");
-        if (!manualUrl) throw new Error("需要表單網址才能建立啟動器");
+        const manualUrl = prompt(I18N.t("prompt_mhtml_url"));
+        if (!manualUrl) throw new Error(I18N.t("err_mhtml_need_url"));
         parsed.url = manualUrl.trim().split("?")[0];
       }
+      // 離線 .mhtml 取得的網址也一併執行格式與白名單驗證
+      const check = FormFetcher.validateFormUrl(parsed.url);
+      if (!check.ok) {
+        const err = new Error(check.errorKey);
+        err.i18nKey = check.errorKey;
+        throw err;
+      }
+      parsed.url = check.url;
+
       this.closeAddModal();
       this.prepareConfigEditor(parsed);
     } catch (err) {
-      errBox.textContent = err.message;
+      errBox.textContent = this.resolveErrorMessage(err);
       errBox.classList.remove("hidden");
     } finally {
       this.setLoading(false);
     }
   },
 
-  // 將新解析出的欄位與既有設定合併（若是「重新更新」則保留舊設定與群組）
   prepareConfigEditor(parsedData) {
     const existingForm = this.editingIndex >= 0 ? this.forms[this.editingIndex] : null;
 
     if (existingForm) {
-      const oldMap = new Map(existingForm.fields.map((f) => [f.id, f]));
+      const oldMap = new Map((existingForm.fields || []).map((f) => [f.id, f]));
       parsedData.fields = parsedData.fields.map((newF) => {
         const oldF = oldMap.get(newF.id);
         if (oldF) {
@@ -436,19 +565,19 @@ const App = {
       ? this.getFormLetter(this.editingIndex)
       : this.getFormLetter(this.forms.length);
 
-    document.getElementById("config-header-title").textContent = `設定 表單 ${labelLetter}`;
+    document.getElementById("config-header-title").textContent = I18N.t("config_title_prefix", { letter: labelLetter });
     document.getElementById("config-form-title").value = f.title;
     document.getElementById("config-form-group").value = f.group || "";
     document.getElementById("config-form-url").value = f.url;
+    document.getElementById("config-error").classList.add("hidden");
 
-    // 填充既有群組提示清單
     const existingGroups = [...new Set(this.forms.map((item) => (item.group || "").trim()).filter(Boolean))];
     document.getElementById("group-suggestions").innerHTML = existingGroups
       .map((g) => `<option value="${this.escapeHtml(g)}"></option>`)
       .join("");
 
     const listEl = document.getElementById("config-fields-list");
-    listEl.innerHTML = f.fields.map((field, idx) => {
+    listEl.innerHTML = (f.fields || []).map((field, idx) => {
       const hasOptions = field.options && field.options.length > 0;
       let prefillControl = "";
 
@@ -457,7 +586,7 @@ const App = {
           ? `<select onchange="App.onFieldValChange(${idx}, this.value)">
               ${field.options.map((o) => `<option value="${this.escapeHtml(o)}" ${o === field.value ? "selected" : ""}>${this.escapeHtml(o)}</option>`).join("")}
              </select>`
-          : `<input type="text" placeholder="輸入預設文字..." value="${this.escapeHtml(field.value || "")}"
+          : `<input type="text" placeholder="${this.escapeHtml(I18N.t("placeholder_prefill_text"))}" value="${this.escapeHtml(field.value || "")}"
                     oninput="App.onFieldValChange(${idx}, this.value)" />`;
 
         prefillControl = `
@@ -466,7 +595,7 @@ const App = {
             <label class="checkbox-row">
               <input type="checkbox" ${field.showOnHome ? "checked" : ""}
                      onchange="App.onFieldHomeToggle(${idx}, this.checked)" />
-              <span>顯示於主畫面（出車前可快速切換）</span>
+              <span>${this.escapeHtml(I18N.t("label_show_on_home"))}</span>
             </label>
           </div>
         `;
@@ -477,11 +606,11 @@ const App = {
           <div class="field-q-title">${idx + 1}. ${this.escapeHtml(field.title)}</div>
           <div class="mode-selector">
             <button type="button" class="${field.mode === "blank" ? "active" : ""}"
-                    onclick="App.onFieldModeChange(${idx}, 'blank')">留白（現場填）</button>
+                    onclick="App.onFieldModeChange(${idx}, 'blank')">${this.escapeHtml(I18N.t("mode_blank"))}</button>
             <button type="button" class="${field.mode === "prefill" ? "active" : ""}"
-                    onclick="App.onFieldModeChange(${idx}, 'prefill')">預填內容</button>
+                    onclick="App.onFieldModeChange(${idx}, 'prefill')">${this.escapeHtml(I18N.t("mode_prefill"))}</button>
             <button type="button" class="${field.mode === "auto_date" ? "active" : ""}"
-                    onclick="App.onFieldModeChange(${idx}, 'auto_date')">自動當天日期</button>
+                    onclick="App.onFieldModeChange(${idx}, 'auto_date')">${this.escapeHtml(I18N.t("mode_auto_date"))}</button>
           </div>
           ${prefillControl}
         </div>
@@ -503,9 +632,23 @@ const App = {
   },
 
   saveConfigEditor() {
-    this.editingForm.title = document.getElementById("config-form-title").value.trim() || "未命名表單";
+    const rawUrl = document.getElementById("config-form-url").value.trim();
+    const errBox = document.getElementById("config-error");
+    errBox.classList.add("hidden");
+
+    // 編輯儲存時檢查格式與白名單
+    const check = FormFetcher.validateFormUrl(rawUrl);
+    if (!check.ok) {
+      const msg = I18N.t(check.errorKey);
+      errBox.textContent = msg;
+      errBox.classList.remove("hidden");
+      this.showToast(msg, "error");
+      return;
+    }
+
+    this.editingForm.title = document.getElementById("config-form-title").value.trim() || I18N.t("untitled_form");
     this.editingForm.group = document.getElementById("config-form-group").value.trim();
-    this.editingForm.url = document.getElementById("config-form-url").value.trim();
+    this.editingForm.url = check.url;
 
     if (this.editingIndex >= 0) {
       this.forms[this.editingIndex] = this.editingForm;
@@ -518,9 +661,10 @@ const App = {
     this.editingIndex = -1;
     this.renderHome();
     this.showView("view-home");
+    this.showToast(I18N.t("toast_saved"), "success");
   },
 
-  // --- 系統管理頁（排序、刪除、重新抓取、JSON 備份） ---
+  // --- 系統管理頁 ---
   openManageView() {
     this.renderManageList();
     document.getElementById("setting-gas-url").value =
@@ -531,25 +675,26 @@ const App = {
   renderManageList() {
     const el = document.getElementById("manage-forms-list");
     if (this.forms.length === 0) {
-      el.innerHTML = `<p style="color:var(--muted);">目前尚無任何表單。</p>`;
+      el.innerHTML = `<p style="color:var(--muted);">${this.escapeHtml(I18N.t("manage_empty"))}</p>`;
       return;
     }
 
     el.innerHTML = this.forms.map((f, idx) => {
       const letter = this.getFormLetter(idx);
       const groupTag = (f.group || "").trim() ? ` [${this.escapeHtml(f.group.trim())}]` : "";
+      const count = Array.isArray(f.fields) ? f.fields.length : 0;
       return `
         <div class="manage-row">
           <div class="manage-info">
-            <strong>表單 ${letter}${groupTag}：${this.escapeHtml(f.title)}</strong>
-            <small>共 ${f.fields.length} 個欄位</small>
+            <strong>${this.escapeHtml(I18N.t("form_badge", { letter }))}${groupTag}：${this.escapeHtml(f.title)}</strong>
+            <small>${this.escapeHtml(I18N.t("manage_field_count", { n: count }))}</small>
           </div>
           <div class="manage-actions">
-            <button class="btn-small" onclick="App.moveForm(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>⬆️</button>
-            <button class="btn-small" onclick="App.moveForm(${idx}, 1)" ${idx === this.forms.length - 1 ? "disabled" : ""}>⬇️</button>
-            <button class="btn-small" onclick="App.openAddModal(${idx})" title="重新抓取更新">🔄</button>
-            <button class="btn-small" onclick="App.openConfigEditor(${idx})" title="編輯欄位">✏️</button>
-            <button class="btn-small btn-danger" onclick="App.deleteForm(${idx})" title="刪除">🗑️</button>
+            <button type="button" class="btn-small" onclick="App.moveForm(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>⬆️</button>
+            <button type="button" class="btn-small" onclick="App.moveForm(${idx}, 1)" ${idx === this.forms.length - 1 ? "disabled" : ""}>⬇️</button>
+            <button type="button" class="btn-small" onclick="App.openAddModal(${idx})" title="${this.escapeHtml(I18N.t("btn_refetch"))}">🔄</button>
+            <button type="button" class="btn-small" onclick="App.openConfigEditor(${idx})" title="${this.escapeHtml(I18N.t("btn_edit_fields"))}">✏️</button>
+            <button type="button" class="btn-small btn-danger" onclick="App.deleteForm(${idx})" title="${this.escapeHtml(I18N.t("btn_delete"))}">🗑️</button>
           </div>
         </div>
       `;
@@ -568,32 +713,58 @@ const App = {
 
   deleteForm(idx) {
     const letter = this.getFormLetter(idx);
-    if (!confirm(`確定要刪除「表單 ${letter}：${this.forms[idx].title}」嗎？`)) return;
+    if (!confirm(I18N.t("confirm_delete", { letter, title: this.forms[idx].title }))) return;
     this.forms.splice(idx, 1);
     this.saveForms();
     this.renderManageList();
+    this.showToast(I18N.t("toast_deleted", { letter }), "info");
   },
 
   saveCustomGasUrl() {
     const val = document.getElementById("setting-gas-url").value.trim();
     if (val) localStorage.setItem(APP_CONFIG.storageKeys.customGasUrl, val);
     else localStorage.removeItem(APP_CONFIG.storageKeys.customGasUrl);
-    alert("GAS 網址設定已更新");
+    this.showToast(I18N.t("toast_gas_saved"), "success");
   },
 
-  exportBackupJson() {
-    const payload = {
-      version: "3.1",
-      exportedAt: new Date().toISOString(),
-      forms: this.forms
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  // --- 白名單集體檢查（用於匯入備份檔與分享連結） ---
+  validateFormsList(forms) {
+    if (!Array.isArray(forms)) {
+      return { ok: false, message: I18N.t("err_backup_format") };
+    }
+    for (const item of forms) {
+      if (!item || typeof item !== "object" || typeof item.url !== "string") {
+        return { ok: false, message: I18N.t("err_backup_format") };
+      }
+      const check = FormFetcher.validateFormUrl(item.url);
+      if (!check.ok) {
+        if (check.errorKey === "err_not_whitelisted") {
+          return {
+            ok: false,
+            message: I18N.t("err_import_whitelist_blocked", { title: item.title || item.url })
+          };
+        }
+        return { ok: false, message: I18N.t(check.errorKey) };
+      }
+    }
+    return { ok: true };
+  },
+
+  // --- .txt 通用備份匯出與匯入（相容舊版 .json） ---
+  downloadBackupFile() {
+    const jsonText = ShareUtils.buildBackupJson(this.forms);
+    const blob = new Blob([jsonText], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `公務車報表設定備份_${this.getTodayDateString()}.json`;
+    a.download = "FormGo_backup.txt";
     a.click();
     URL.revokeObjectURL(url);
+  },
+
+  exportBackupJson() {
+    this.downloadBackupFile();
+    this.showToast(I18N.t("toast_exported"), "success");
   },
 
   importBackupJson(file) {
@@ -602,17 +773,87 @@ const App = {
     reader.onload = (e) => {
       try {
         const data = JSON.parse(e.target.result);
-        if (!Array.isArray(data.forms)) throw new Error("備份檔格式不正確");
-        if (!confirm(`確定要匯入這份備份嗎？（將覆蓋目前畫面上 ${this.forms.length} 張表單）`)) return;
+        const validation = this.validateFormsList(data && data.forms);
+        if (!validation.ok) {
+          throw new Error(validation.message);
+        }
+        if (!confirm(I18N.t("confirm_import_file", { n: this.forms.length }))) return;
         this.forms = data.forms;
         this.saveForms();
         this.renderManageList();
-        alert("備份還原成功！");
+        this.renderHome();
+        this.showToast(I18N.t("toast_imported", { n: this.forms.length }), "success");
       } catch (err) {
-        alert("匯入失敗：" + err.message);
+        this.showToast(I18N.t("err_import_failed", { msg: err.message }), "error", 4000);
+      } finally {
+        const input = document.getElementById("input-import-json");
+        if (input) input.value = "";
       }
     };
     reader.readAsText(file, "UTF-8");
+  },
+
+  // --- 一鍵分享 .txt 備份檔 + 自動複製匯入教學訊息 ---
+  async copyTextToClipboard(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const copied = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return copied;
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async shareBackupToColleagues() {
+    if (this.forms.length === 0) {
+      this.showToast(I18N.t("toast_no_forms_to_share"), "warning");
+      return;
+    }
+
+    const file = ShareUtils.createBackupFile(this.forms);
+    const guideText = I18N.t("share_guide_text");
+    const shareTitle = I18N.t("share_file_title");
+
+    // 先嘗試複製教學文字至剪貼簿（防止部分手機 LINE 接收檔案時忽略附帶文字）
+    await this.copyTextToClipboard(guideText);
+
+    const canShareFiles =
+      typeof navigator.share === "function" &&
+      typeof navigator.canShare === "function" &&
+      file instanceof File &&
+      navigator.canShare({ files: [file] });
+
+    if (canShareFiles) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: shareTitle,
+          text: guideText
+        });
+        this.showToast(I18N.t("toast_share_file_opened"), "success", 3200);
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+
+    // 電腦版或不支援檔案分享的瀏覽器：改為自動下載備份檔 + 複製教學文字
+    this.downloadBackupFile();
+    await this.copyTextToClipboard(guideText);
+    this.showToast(I18N.t("toast_share_fallback_downloaded"), "success", 4000);
   },
 
   bindEvents() {
@@ -624,86 +865,13 @@ const App = {
       this.importBackupJson(e.target.files[0]);
     });
 
-    this.bindSwipeEvents();
-  },
-
-  // 綁定手機端左右滑動切換主畫面頁籤手勢
-  bindSwipeEvents() {
-    let startX = 0;
-    let startY = 0;
-    let startTime = 0;
-    let isTracking = false;
-
-    document.addEventListener("touchstart", (e) => {
-      // 僅追蹤單指觸控
-      if (e.touches.length !== 1) {
-        isTracking = false;
-        return;
+    // 若使用者未手動覆寫主題，當系統深淺模式切換時即時更新 theme-color
+    if (window.matchMedia) {
+      const mq = window.matchMedia("(prefers-color-scheme: dark)");
+      if (typeof mq.addEventListener === "function") {
+        mq.addEventListener("change", () => this.updateThemeMeta());
       }
-
-      // 確認目前正停留在主畫面，且沒有開啟新增視窗或載入遮罩
-      const homeView = document.getElementById("view-home");
-      const addModal = document.getElementById("add-modal");
-      const loadingOverlay = document.getElementById("loading-overlay");
-      const isHomeActive = homeView && !homeView.classList.contains("hidden");
-      const isModalOpen = addModal && !addModal.classList.contains("hidden");
-      const isLoading = loadingOverlay && !loadingOverlay.classList.contains("hidden");
-
-      if (!isHomeActive || isModalOpen || isLoading) {
-        isTracking = false;
-        return;
-      }
-
-      const touch = e.touches[0];
-      const screenWidth = window.innerWidth;
-
-      // 1. 避開螢幕左右邊框 25px，防止與 Android / iOS 系統返回手勢衝突
-      if (touch.clientX < SWIPE_CONFIG.edgeGuard || touch.clientX > screenWidth - SWIPE_CONFIG.edgeGuard) {
-        isTracking = false;
-        return;
-      }
-
-      // 2. 避開按鈕、輸入框與頁籤列本身，避免干擾原本操作
-      if (e.target.closest("input, textarea, button, a, label, #home-tabs-bar")) {
-        isTracking = false;
-        return;
-      }
-
-      startX = touch.clientX;
-      startY = touch.clientY;
-      startTime = Date.now();
-      isTracking = true;
-    }, { passive: true });
-
-    document.addEventListener("touchcancel", () => {
-      isTracking = false;
-    }, { passive: true });
-
-    document.addEventListener("touchend", (e) => {
-      if (!isTracking || e.changedTouches.length !== 1) return;
-      isTracking = false;
-
-      const touch = e.changedTouches[0];
-      const deltaX = touch.clientX - startX;
-      const deltaY = touch.clientY - startY;
-      const elapsed = Date.now() - startTime;
-
-      const absX = Math.abs(deltaX);
-      const absY = Math.abs(deltaY);
-
-      // 檢查是否符合水平滑動距離門檻、時間限制，且水平位移明顯大於垂直位移
-      if (
-        elapsed <= SWIPE_CONFIG.maxDuration &&
-        absX >= SWIPE_CONFIG.minDistance &&
-        absX > absY * SWIPE_CONFIG.directionRatio
-      ) {
-        if (deltaX < 0) {
-          this.stepTabBySwipe("next"); // 往左滑 -> 下一個頁籤
-        } else {
-          this.stepTabBySwipe("prev"); // 往右滑 -> 上一個頁籤
-        }
-      }
-    }, { passive: true });
+    }
   },
 
   escapeHtml(str) {

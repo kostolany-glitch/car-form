@@ -1,168 +1,250 @@
 <!--
   檔案名稱：index.html
-  功能說明：FormGo 主畫面結構與樣式表，包含精簡單行頂部列、動態車種頁籤列、緊湊型左右並排啟動卡片、逐題設定後台與備份管理介面
+  功能說明：FormGo 主畫面結構與樣式表，包含雙語與深淺主題切換頂部列、動態車種頁籤列、
+           極簡大觸控啟動卡片、逐題設定後台、一鍵分享與 QR Code 視窗、狀態提示條及 .txt 備份管理介面
 -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  
-  <!-- 功能說明：設定網頁分頁與主畫面捷徑的自製圖示 -->
-  
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#1e293b" />
-    <!-- 功能說明：設定瀏覽器分頁標題與 iOS 加入主畫面時的 App 名稱 -->
-    <title>FormGo - Google 表單快速預填啟動器</title>
-    <meta name="apple-mobile-web-app-title" content="FormGo" />
-    <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>FormGo - Google 表單快速預填啟動器</title>
+  <meta name="apple-mobile-web-app-title" content="FormGo" />
+  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --bg: #f1f5f9;
       --card: #ffffff;
+      --card-elevated: #f8fafc;
+      --header-bg: #1e293b;
+      --header-text: #ffffff;
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
       --text: #0f172a;
+      --text-secondary: #334155;
       --muted: #64748b;
       --border: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --input-bg: #ffffff;
+      --btn-sec-bg: #e2e8f0;
+      --btn-sec-text: #0f172a;
+      --badge-bg: #dbeafe;
+      --badge-text: #1d4ed8;
+      --pill-bg: #f1f5f9;
+      --pill-text: #475569;
+      --pill-active-bg: #1e293b;
+      --pill-active-text: #ffffff;
       --danger: #dc2626;
+      --danger-bg: #fee2e2;
       --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #b45309;
+      --warning-bg: #fef3c7;
+      --info: #1d4ed8;
+      --info-bg: #dbeafe;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
-  /* ==========================================================================
-     功能說明：FormGo 表單列表左右切換滑動過場動畫（GPU 硬體加速，260ms 阻尼滑順版）
-     ========================================================================== */
-  @keyframes slideInFromLeft {
-    0% {
-      opacity: 0.35;
-      transform: translateX(-26px);
-    }
-    100% {
-      opacity: 1;
-      transform: translateX(0);
-    }
-  }
 
-  @keyframes slideInFromRight {
-    0% {
-      opacity: 0.35;
-      transform: translateX(26px);
+    /* 深色模式變數（高對比卡片層次） */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --card: #1e293b;
+        --card-elevated: #0f172a;
+        --header-bg: #0f172a;
+        --header-text: #f8fafc;
+        --primary: #3b82f6;
+        --primary-dark: #2563eb;
+        --text: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --muted: #94a3b8;
+        --border: #475569;
+        --border-subtle: #334155;
+        --input-bg: #0f172a;
+        --btn-sec-bg: #334155;
+        --btn-sec-text: #f1f5f9;
+        --badge-bg: rgba(59, 130, 246, 0.22);
+        --badge-text: #93c5fd;
+        --pill-bg: #1e293b;
+        --pill-text: #cbd5e1;
+        --pill-active-bg: #3b82f6;
+        --pill-active-text: #ffffff;
+        --danger: #f87171;
+        --danger-bg: rgba(220, 38, 38, 0.22);
+        --success: #4ade80;
+        --success-bg: rgba(22, 163, 74, 0.22);
+        --warning: #fbbf24;
+        --warning-bg: rgba(217, 119, 6, 0.22);
+        --info: #60a5fa;
+        --info-bg: rgba(37, 99, 235, 0.22);
+        --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
     }
-    100% {
-      opacity: 1;
-      transform: translateX(0);
+
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-elevated: #0f172a;
+      --header-bg: #0f172a;
+      --header-text: #f8fafc;
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --border: #475569;
+      --border-subtle: #334155;
+      --input-bg: #0f172a;
+      --btn-sec-bg: #334155;
+      --btn-sec-text: #f1f5f9;
+      --badge-bg: rgba(59, 130, 246, 0.22);
+      --badge-text: #93c5fd;
+      --pill-bg: #1e293b;
+      --pill-text: #cbd5e1;
+      --pill-active-bg: #3b82f6;
+      --pill-active-text: #ffffff;
+      --danger: #f87171;
+      --danger-bg: rgba(220, 38, 38, 0.22);
+      --success: #4ade80;
+      --success-bg: rgba(22, 163, 74, 0.22);
+      --warning: #fbbf24;
+      --warning-bg: rgba(217, 119, 6, 0.22);
+      --info: #60a5fa;
+      --info-bg: rgba(37, 99, 235, 0.22);
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
-  }
-
-  .tab-slide-left {
-    animation: slideInFromLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-
-  .tab-slide-right {
-    animation: slideInFromRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 32px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 48px; transition: background 0.2s, color 0.2s; }
     .hidden { display: none !important; }
 
-    /* Top Bar（單行精簡） */
+    /* Top Bar（單行精簡 + 雙語/主題切換） */
     header {
-      background: #1e293b; color: #fff; padding: 10px 12px;
+      background: var(--header-bg); color: var(--header-text); padding: 10px 12px;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       position: sticky; top: 0; z-index: 20;
+      border-bottom: 1px solid var(--border-subtle);
     }
     header h1 {
-      margin: 0; font-size: 1.02rem; white-space: nowrap;
+      margin: 0; font-size: 1.04rem; white-space: nowrap;
       overflow: hidden; text-overflow: ellipsis;
     }
-    .header-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .header-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
     /* 車種／群組動態頁籤列 */
     .tabs-bar {
-      background: #ffffff; border-bottom: 1px solid #e2e8f0;
-      padding: 8px 12px; display: flex; gap: 6px;
+      background: var(--card); border-bottom: 1px solid var(--border-subtle);
+      padding: 9px 12px; display: flex; gap: 8px;
       overflow-x: auto; white-space: nowrap;
-      position: sticky; top: 48px; z-index: 15;
+      position: sticky; top: 53px; z-index: 15;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
     }
     .tabs-bar::-webkit-scrollbar { display: none; }
     .tab-pill {
-      background: #f1f5f9; color: #475569;
-      padding: 6px 13px; border-radius: 999px;
-      font-size: 0.86rem; font-weight: 600;
-      border: 1px solid transparent; flex-shrink: 0;
+      background: var(--pill-bg); color: var(--pill-text);
+      padding: 8px 15px; border-radius: 999px;
+      font-size: 0.88rem; font-weight: 600;
+      border: 1px solid var(--border-subtle); flex-shrink: 0;
     }
     .tab-pill.active {
-      background: #1e293b; color: #ffffff;
-      box-shadow: 0 1px 2px rgba(15,23,42,0.18);
+      background: var(--pill-active-bg); color: var(--pill-active-text);
+      border-color: var(--pill-active-bg);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
     }
 
-    .container { max-width: 600px; margin: 0 auto; padding: 10px 12px; }
+    .container { max-width: 600px; margin: 0 auto; padding: 12px; }
 
-    /* Buttons */
-    button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.15s; }
+    /* Buttons（加大單手拇指觸控面積） */
+    button, .btn-as-label {
+      cursor: pointer; border: none; border-radius: 10px; font-weight: 600;
+      transition: transform 0.1s, background 0.15s, opacity 0.15s;
+    }
+    button:active { transform: scale(0.98); }
     .btn-header {
-      background: rgba(255,255,255,0.15); color: #fff;
-      padding: 6px 10px; font-size: 0.85rem; white-space: nowrap;
+      background: rgba(255, 255, 255, 0.14); color: #fff;
+      padding: 7px 11px; font-size: 0.85rem; white-space: nowrap;
+      border-radius: 8px; min-height: 34px;
+      display: inline-flex; align-items: center; justify-content: center;
     }
     .btn-header.accent { background: var(--primary); }
-    .btn-primary { background: var(--primary); color: #fff; width: 100%; padding: 12px; font-size: 1rem; }
-    .btn-primary:active { background: var(--primary-dark); }
-    .btn-secondary { background: #e2e8f0; color: var(--text); padding: 9px 12px; font-size: 0.9rem; }
-    .btn-icon {
-      background: #f1f5f9; color: #475569; font-size: 0.95rem;
-      padding: 4px 8px; border-radius: 6px; flex-shrink: 0;
+    .btn-primary {
+      background: var(--primary); color: #fff; width: 100%;
+      padding: 14px 18px; min-height: 48px; font-size: 1rem;
     }
-    .btn-small { background: #e2e8f0; padding: 6px 9px; font-size: 0.85rem; }
-    .btn-small:disabled { opacity: 0.4; }
-    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-secondary {
+      background: var(--btn-sec-bg); color: var(--btn-sec-text);
+      padding: 12px 16px; min-height: 44px; font-size: 0.94rem;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-share-banner {
+      width: 100%; margin-bottom: 12px;
+      background: var(--card); color: var(--primary);
+      border: 1px solid var(--primary);
+      padding: 12px 16px; min-height: 46px; font-size: 0.95rem;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: var(--shadow);
+    }
+    .btn-icon {
+      background: var(--card-elevated); color: var(--muted); font-size: 1rem;
+      padding: 6px 10px; min-height: 36px; border-radius: 8px; flex-shrink: 0;
+      border: 1px solid var(--border-subtle);
+    }
+    .btn-small {
+      background: var(--btn-sec-bg); color: var(--btn-sec-text);
+      padding: 8px 11px; min-height: 36px; font-size: 0.86rem; border-radius: 8px;
+    }
+    .btn-small:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
 
-    /* Cards & Home（緊湊精緻版） */
+    /* Cards & Home */
     .card {
-      background: var(--card); border-radius: 10px; padding: 11px 12px;
-      margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.06);
-      border: 1px solid #e2e8f0;
+      background: var(--card); border-radius: 12px; padding: 13px 14px;
+      margin-bottom: 12px; box-shadow: var(--shadow);
+      border: 1px solid var(--border-subtle);
     }
     .card-header {
       display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; margin-bottom: 9px;
+      gap: 8px; margin-bottom: 11px;
     }
     .card-title-wrap {
       display: flex; align-items: center; gap: 6px;
       min-width: 0; flex: 1;
     }
     .badge {
-      display: inline-block; background: #dbeafe; color: var(--primary);
-      font-size: 0.74rem; font-weight: 700; padding: 2px 6px;
-      border-radius: 5px; flex-shrink: 0;
+      display: inline-block; background: var(--badge-bg); color: var(--badge-text);
+      font-size: 0.75rem; font-weight: 700; padding: 3px 7px;
+      border-radius: 6px; flex-shrink: 0;
     }
     .badge-group {
-      display: inline-block; background: #f1f5f9; color: #475569;
-      font-size: 0.74rem; font-weight: 600; padding: 2px 6px;
-      border-radius: 5px; flex-shrink: 0; border: 1px solid #e2e8f0;
+      display: inline-block; background: var(--card-elevated); color: var(--muted);
+      font-size: 0.74rem; font-weight: 600; padding: 3px 7px;
+      border-radius: 6px; flex-shrink: 0; border: 1px solid var(--border-subtle);
     }
     .card-title {
-      margin: 0; font-size: 0.98rem; font-weight: 700; color: var(--text);
+      margin: 0; font-size: 1rem; font-weight: 700; color: var(--text);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
-    /* 單一欄位：左右並排（左選單 + 右啟動按鈕，防誤觸且順手） */
+    /* 單一欄位：左右並排（加大啟動按鈕方便拇指操作） */
     .action-row-inline {
       display: flex; align-items: stretch; gap: 8px;
     }
     .action-row-inline select,
     .action-row-inline input {
-      flex: 1; min-width: 0; height: 40px; padding: 0 10px;
-      border: 1px solid var(--border); border-radius: 8px;
-      font-size: 0.95rem; font-weight: 600; background: #f8fafc; color: var(--text);
+      flex: 1; min-width: 0; height: 46px; padding: 0 12px;
+      border: 1px solid var(--border); border-radius: 10px;
+      font-size: 0.96rem; font-weight: 600; background: var(--input-bg); color: var(--text);
     }
     .btn-launch-inline {
       background: var(--primary); color: #fff;
-      height: 40px; padding: 0 14px; font-size: 0.94rem;
-      border-radius: 8px; flex-shrink: 0; white-space: nowrap;
-      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 46px; padding: 0 20px; font-size: 0.98rem;
+      border-radius: 10px; flex-shrink: 0; white-space: nowrap;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn-launch-inline:active { background: var(--primary-dark); }
 
@@ -172,81 +254,114 @@
 
     /* 多個欄位時的緊湊堆疊 */
     .quick-controls {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;
-      padding: 8px 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 7px;
+      background: var(--card-elevated); border: 1px solid var(--border-subtle); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px;
     }
     .quick-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .quick-item label { font-size: 0.88rem; font-weight: 600; color: #334155; flex: 1; }
+    .quick-item label { font-size: 0.88rem; font-weight: 600; color: var(--text-secondary); flex: 1; }
     .quick-item select, .quick-item input {
-      flex: 1.3; height: 36px; padding: 0 8px; border: 1px solid var(--border);
-      border-radius: 6px; font-size: 0.92rem; background: #fff;
+      flex: 1.3; height: 40px; padding: 0 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.93rem; background: var(--input-bg); color: var(--text);
     }
 
-    .empty-box { text-align: center; padding: 40px 18px; background: #fff; border-radius: 12px; }
-    .empty-box p { color: var(--muted); margin-bottom: 18px; line-height: 1.6; font-size: 0.95rem; }
+    .empty-box {
+      text-align: center; padding: 40px 20px; background: var(--card);
+      border-radius: 14px; border: 1px solid var(--border-subtle);
+    }
+    .empty-box p { color: var(--muted); margin-bottom: 20px; line-height: 1.65; font-size: 0.96rem; white-space: pre-line; }
 
     /* Config Editor */
-    .form-group { margin-bottom: 10px; }
-    .form-group label { display: block; font-size: 0.83rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
-    .form-group input { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.96rem; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .form-group input {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 0.96rem; background: var(--input-bg); color: var(--text);
+    }
 
     .field-config-card {
-      background: #fff; border-radius: 10px; padding: 12px; margin-bottom: 10px;
-      border-left: 5px solid #cbd5e1; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+      background: var(--card); border-radius: 12px; padding: 13px; margin-bottom: 10px;
+      border: 1px solid var(--border-subtle); border-left: 5px solid var(--border);
+      box-shadow: var(--shadow);
     }
     .field-config-card.mode-prefill { border-left-color: var(--primary); }
     .field-config-card.mode-auto_date { border-left-color: var(--success); }
-    .field-q-title { font-weight: 700; margin-bottom: 8px; font-size: 0.95rem; }
+    .field-q-title { font-weight: 700; margin-bottom: 9px; font-size: 0.96rem; color: var(--text); }
 
     .mode-selector { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
     .mode-selector button {
-      background: #f1f5f9; color: var(--muted); padding: 7px 4px; font-size: 0.83rem; border: 1px solid transparent;
+      background: var(--card-elevated); color: var(--muted);
+      padding: 9px 6px; font-size: 0.83rem; border: 1px solid var(--border-subtle); border-radius: 8px;
     }
     .mode-selector button.active {
-      background: #eff6ff; color: var(--primary); border-color: var(--primary);
+      background: var(--badge-bg); color: var(--badge-text); border-color: var(--primary);
     }
 
-    .prefill-box { margin-top: 9px; padding-top: 9px; border-top: 1px dashed #e2e8f0; }
+    .prefill-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-subtle); }
     .prefill-box select, .prefill-box input[type="text"] {
-      width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.93rem; background: #fff;
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.94rem; background: var(--input-bg); color: var(--text);
     }
-    .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.88rem; cursor: pointer; }
-    .checkbox-row input { width: 17px; height: 17px; }
+    .checkbox-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.89rem; cursor: pointer; color: var(--text-secondary); }
+    .checkbox-row input { width: 18px; height: 18px; }
 
     .sticky-footer {
-      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
-      padding: 10px 12px; border-top: 1px solid var(--border);
-      display: flex; gap: 8px; justify-content: center; z-index: 20;
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
+      padding: 10px 12px; border-top: 1px solid var(--border-subtle);
+      display: flex; gap: 10px; justify-content: center; z-index: 20;
     }
     .sticky-footer button { max-width: 280px; }
 
     /* Manage View */
     .manage-row {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 0; border-bottom: 1px solid #e2e8f0; gap: 8px;
+      padding: 11px 0; border-bottom: 1px solid var(--border-subtle); gap: 8px;
     }
     .manage-row:last-child { border-bottom: none; }
     .manage-info { display: flex; flex-direction: column; min-width: 0; }
-    .manage-info strong { font-size: 0.94rem; }
-    .manage-info small { color: var(--muted); font-size: 0.8rem; }
+    .manage-info strong { font-size: 0.95rem; color: var(--text); }
+    .manage-info small { color: var(--muted); font-size: 0.82rem; }
     .manage-actions { display: flex; gap: 4px; flex-shrink: 0; }
 
     /* Modal & Loading */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72);
       display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
-    .modal-box { background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 460px; }
-    .modal-box h3 { margin-top: 0; }
-    .divider { text-align: center; color: var(--muted); font-size: 0.83rem; margin: 12px 0; }
-    .error-msg {
-      background: #fee2e2; color: var(--danger); padding: 9px; border-radius: 8px;
-      font-size: 0.88rem; margin-top: 10px;
+    .modal-box {
+      background: var(--card); color: var(--text); border-radius: 16px; padding: 20px;
+      width: 100%; max-width: 460px; border: 1px solid var(--border-subtle);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      max-height: 90vh; overflow-y: auto;
     }
+    .modal-box h3 { margin-top: 0; margin-bottom: 10px; }
+    .divider { text-align: center; color: var(--muted); font-size: 0.84rem; margin: 14px 0; }
+
+    .status-box {
+      padding: 11px 12px; border-radius: 10px; font-size: 0.89rem; margin-top: 10px;
+      line-height: 1.5; font-weight: 500;
+    }
+    .error-msg { background: var(--danger-bg); color: var(--danger); }
+    .warning-msg { background: var(--warning-bg); color: var(--warning); }
+    .info-msg { background: var(--info-bg); color: var(--info); }
+
     .file-label {
-      display: block; text-align: center; background: #f8fafc; border: 1px dashed var(--border);
-      padding: 11px; border-radius: 8px; font-weight: 600; color: var(--muted); cursor: pointer; font-size: 0.9rem;
+      display: block; text-align: center; background: var(--card-elevated); border: 1px dashed var(--border);
+      padding: 13px; border-radius: 10px; font-weight: 600; color: var(--muted); cursor: pointer; font-size: 0.92rem;
     }
+
+    /* 狀態指示 Toast 提示條 */
+    .status-toast {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      z-index: 80; min-width: 240px; max-width: calc(100vw - 32px);
+      padding: 11px 16px; border-radius: 999px; font-size: 0.9rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      border: 1px solid transparent;
+    }
+    .status-toast.info { background: var(--info-bg); color: var(--info); border-color: var(--info); }
+    .status-toast.success { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+    .status-toast.warning { background: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
+    .status-toast.error { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
   </style>
 </head>
 <body>
@@ -254,10 +369,12 @@
   <!-- 1. 日常啟動主畫面 -->
   <div id="view-home" class="view">
     <header>
-      <h1>🚐 FormGo</h1>
+      <h1 id="home-header-title">🚐 FormGo</h1>
       <div class="header-btns">
-        <button class="btn-header accent" onclick="App.openAddModal()">＋ 新增</button>
-        <button class="btn-header" onclick="App.openManageView()">⚙️ 管理</button>
+        <button type="button" id="btn-theme-toggle" class="btn-header" onclick="App.toggleTheme()" title="切換深色／淺色主題">🌓</button>
+        <button type="button" id="btn-lang-toggle" class="btn-header" onclick="App.toggleLang()" title="切換為英文介面">EN</button>
+        <button type="button" id="btn-header-add" class="btn-header accent" onclick="App.openAddModal()">＋ 新增</button>
+        <button type="button" id="btn-header-manage" class="btn-header" onclick="App.openManageView()">⚙️ 管理</button>
       </div>
     </header>
 
@@ -265,76 +382,85 @@
     <nav id="home-tabs-bar" class="tabs-bar hidden" aria-label="車種群組篩選"></nav>
 
     <div class="container">
+      <!-- 顯眼處：一鍵分享設定給同事按鈕 -->
+      <button type="button" id="btn-home-share" class="btn-share-banner hidden" onclick="App.shareBackupToColleagues()">
+        📤 分享設定給同事
+      </button>
+
       <div id="home-empty-state" class="empty-box hidden">
-        <p>目前尚未設定任何表單。<br>點擊下方按鈕貼上 Google 表單網址，即可自動解析欄位。</p>
-        <button class="btn-primary" onclick="App.openAddModal()">＋ 新增第一張表單</button>
+        <p id="home-empty-desc">目前尚未設定任何表單。<br>點擊下方按鈕貼上 Google 表單網址，即可自動解析欄位。</p>
+        <button type="button" id="btn-add-first" class="btn-primary" onclick="App.openAddModal()">＋ 新增第一張表單</button>
       </div>
       <div id="home-forms-list"></div>
     </div>
   </div>
 
   <!-- 2. 表單逐題配置後台 -->
-  <div id="view-config" class="view hidden" style="padding-bottom: 68px;">
+  <div id="view-config" class="view hidden" style="padding-bottom: 80px;">
     <header>
       <h1 id="config-header-title">設定表單</h1>
-      <button class="btn-header" onclick="App.showView('view-home')">取消</button>
+      <button type="button" id="btn-config-cancel-top" class="btn-header" onclick="App.showView('view-home')">取消</button>
     </header>
     <div class="container">
       <div class="card">
         <div class="form-group">
-          <label>表單顯示名稱</label>
+          <label id="label-config-title" for="config-form-title">表單顯示名稱</label>
           <input type="text" id="config-form-title" />
         </div>
         <div class="form-group">
-          <label>車種／群組頁籤（選填）</label>
+          <label id="label-config-group" for="config-form-group">車種／群組頁籤（選填）</label>
           <input type="text" id="config-form-group" list="group-suggestions" placeholder="輸入或從下方選擇既有群組..." />
           <datalist id="group-suggestions"></datalist>
         </div>
         <div class="form-group" style="margin-bottom:0;">
-          <label>Google 表單填答網址</label>
+          <label id="label-config-url" for="config-form-url">Google 表單填答網址</label>
           <input type="url" id="config-form-url" />
         </div>
+        <div id="config-error" class="status-box error-msg hidden"></div>
       </div>
       <div id="config-fields-list"></div>
     </div>
     <div class="sticky-footer">
-      <button class="btn-secondary" onclick="App.showView('view-home')">放棄返回</button>
-      <button class="btn-primary" onclick="App.saveConfigEditor()">💾 儲存設定並完成</button>
+      <button type="button" id="btn-config-discard" class="btn-secondary" onclick="App.showView('view-home')">放棄返回</button>
+      <button type="button" id="btn-config-save" class="btn-primary" onclick="App.saveConfigEditor()">💾 儲存設定並完成</button>
     </div>
   </div>
 
   <!-- 3. 系統與備份管理頁 -->
   <div id="view-manage" class="view hidden">
     <header>
-      <h1>⚙️ 表單與備份管理</h1>
-      <button class="btn-header" onclick="App.renderHome(); App.showView('view-home');">返回主畫面</button>
+      <h1 id="manage-header-title">⚙️ 表單與備份管理</h1>
+      <button type="button" id="btn-manage-back" class="btn-header" onclick="App.renderHome(); App.showView('view-home');">返回主畫面</button>
     </header>
     <div class="container">
       <div class="card">
-        <h3 style="margin-top:0; font-size:1rem;">已建立的表單清單</h3>
+        <h3 id="manage-list-heading" style="margin-top:0; font-size:1rem;">已建立的表單清單</h3>
         <div id="manage-forms-list"></div>
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0; font-size:1rem;">資料備份與還原</h3>
-        <p style="font-size:0.88rem; color:var(--muted); margin-top:0;">
-          設定資料儲存於手機瀏覽器中，建議設定完成後匯出一份 JSON 備份檔，換手機或清除快取時可一鍵還原。
+        <h3 id="manage-backup-heading" style="margin-top:0; font-size:1rem;">資料備份與還原</h3>
+        <p id="manage-backup-desc" style="font-size:0.88rem; color:var(--muted); margin-top:0; line-height:1.5;">
+          設定資料儲存於手機瀏覽器中，建議匯出通用 .txt 備份檔（內容為標準 JSON，可透過 LINE 傳送），換手機或清除快取時可一鍵還原。
         </p>
-        <div style="display:flex; gap:8px;">
-          <button class="btn-secondary" style="flex:1;" onclick="App.exportBackupJson()">📤 匯出備份 (JSON)</button>
-          <label class="btn-secondary" style="flex:1; text-align:center; cursor:pointer;">
-            📥 匯入還原
-            <input type="file" id="input-import-json" accept=".json,application/json" class="hidden" />
-          </label>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button type="button" id="btn-manage-share" class="btn-primary" onclick="App.shareBackupToColleagues()">📤 分享設定給同事</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-export-txt" class="btn-secondary" style="flex:1;" onclick="App.exportBackupJson()">📤 匯出備份 (.txt)</button>
+            <label id="label-import-txt" class="btn-secondary btn-as-label" style="flex:1; text-align:center;">
+              <span id="span-import-txt">📥 匯入還原 (.txt/.json)</span>
+              <input type="file" id="input-import-json" accept=".txt,.json,text/plain,application/json" class="hidden" />
+            </label>
+          </div>
         </div>
       </div>
 
       <details class="card">
-        <summary style="font-weight:600; cursor:pointer; font-size:0.95rem;">進階：GAS 中繼轉譯網址設定</summary>
-        <div style="margin-top:10px;">
+        <summary id="gas-advanced-summary" style="font-weight:600; cursor:pointer; font-size:0.95rem;">進階：GAS 中繼轉譯網址設定</summary>
+        <div style="margin-top:12px;">
           <input type="url" id="setting-gas-url" placeholder="留空則使用系統預設 GAS 網址"
-                 style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px;" />
-          <button class="btn-secondary" style="width:100%;" onclick="App.saveCustomGasUrl()">儲存自訂 GAS 網址</button>
+                 style="width:100%; padding:10px; border:1px solid var(--border); border-radius:10px; margin-bottom:10px; background:var(--input-bg); color:var(--text);" />
+          <button type="button" id="btn-save-gas" class="btn-secondary" style="width:100%;" onclick="App.saveCustomGasUrl()">儲存自訂 GAS 網址</button>
         </div>
       </details>
     </div>
@@ -345,21 +471,21 @@
     <div class="modal-box">
       <h3 id="modal-title">＋ 新增 Google 表單</h3>
       <div class="form-group">
-        <label>貼上 Google 表單填答網址</label>
+        <label id="modal-url-label" for="input-form-url">貼上 Google 表單填答網址</label>
         <input type="url" id="input-form-url" placeholder="https://docs.google.com/forms/d/e/..." />
       </div>
-      <button class="btn-primary" id="btn-parse-url">雲端自動解析表單</button>
+      <button type="button" class="btn-primary" id="btn-parse-url">雲端自動解析表單</button>
 
-      <div class="divider">── 或使用離線檔案備用匯入 ──</div>
+      <div id="modal-divider-or" class="divider">── 或使用離線檔案備用匯入 ──</div>
       <label class="file-label">
-        📂 選擇手機下載的 .mhtml 檔案
+        <span id="modal-pick-mhtml-text">📂 選擇手機下載的 .mhtml 檔案</span>
         <input type="file" id="input-mhtml-file" class="hidden" />
       </label>
 
-      <div id="modal-error" class="error-msg hidden"></div>
+      <div id="modal-error" class="status-box error-msg hidden"></div>
 
-      <div style="margin-top:12px; text-align:right;">
-        <button class="btn-secondary" onclick="App.closeAddModal()">關閉</button>
+      <div style="margin-top:14px; text-align:right;">
+        <button type="button" id="btn-add-close" class="btn-secondary" onclick="App.closeAddModal()">關閉</button>
       </div>
     </div>
   </div>
@@ -371,7 +497,12 @@
     </div>
   </div>
 
+  <!-- 狀態指示 Toast 提示條 -->
+  <div id="status-toast" class="status-toast hidden" role="status" aria-live="polite"></div>
+
   <script src="config.js"></script>
+  <script src="i18n.js"></script>
+  <script src="share-utils.js"></script>
   <script src="fetcher.js"></script>
   <script src="parser.js"></script>
   <script src="app.js"></script>

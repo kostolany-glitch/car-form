@@ -3,11 +3,13 @@
  * 功能說明：PWA Service Worker 離線快取與版本管理腳本，採用網路優先策略確保每次開啟皆能取得 GitHub 最新版程式，無網路時自動切換本機快取（含自製圖示快取）
  */
 
-const CACHE_NAME = "formgo-v1";
+const CACHE_NAME = "formgo-v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./config.js",
+  "./i18n.js",
+  "./share-utils.js",
   "./fetcher.js",
   "./parser.js",
   "./app.js",
