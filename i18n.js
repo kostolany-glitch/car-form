@@ -8,7 +8,7 @@ const I18N_DICT = {
     page_title: "FormGo - Google 表單快速預填啟動器",
     btn_add: "＋ 新增",
     btn_manage: "⚙️ 管理",
-    btn_share_colleague: "📤 分享設定給同事",
+    btn_share_app: "🔗 分享 FormGo",
     btn_lang_toggle: "EN",
     lang_toggle_title: "切換為英文介面",
     theme_toggle_title: "切換深色／淺色主題",
@@ -47,9 +47,12 @@ const I18N_DICT = {
     btn_edit_fields: "編輯欄位",
     btn_delete: "刪除",
     backup_title: "資料備份與還原",
-    backup_desc: "設定資料儲存於手機瀏覽器中，建議匯出通用 .txt 備份檔（內容為標準 JSON，可透過 LINE 傳送），換手機或清除快取時可一鍵還原。",
-    btn_export_txt: "📤 匯出備份 (.txt)",
+    backup_desc: "設定資料儲存於手機瀏覽器中，可匯出通用 .txt 備份檔（內容為標準 JSON）保存於本機，換手機或清除快取時可一鍵匯入還原。",
+    btn_export_txt: "💾 匯出備份 (.txt)",
     btn_import_txt: "📥 匯入設定 (.txt/.json)",
+    share_section_title: "分享與推廣",
+    share_section_desc: "可單純將 FormGo 工具網址推薦給同事，或直接將您設定好的表單檔案透過 LINE 傳送移轉。",
+    btn_share_config_file: "📤 分享設定給同事",
     gas_advanced_summary: "進階：GAS 中繼轉譯網址設定",
     gas_placeholder: "留空則使用系統預設 GAS 網址",
     btn_save_gas: "儲存自訂 GAS 網址",
@@ -66,7 +69,13 @@ const I18N_DICT = {
     loading_mhtml: "正在解碼離線 MHTML 檔案...",
     prompt_mhtml_url: "此離線檔未包含表單網址，請貼上該 Google 表單的填答網址 (viewform)：",
 
-    // 一鍵分享 .txt 備份檔與匯入教學訊息
+    // 純分享 FormGo 工具網址
+    share_app_title: "FormGo 表單快填工具",
+    share_app_text: "一鍵預填 Google 表單的手機工具，點開即可加入主畫面使用：",
+    toast_share_app_opened: "已開啟分享面板",
+    toast_copied_app_url: "已複製 FormGo 網址",
+
+    // 一鍵傳送 .txt 設定檔與匯入教學訊息
     share_file_title: "FormGo 表單設定檔",
     share_guide_text: "【FormGo 表單設定匯入步驟】\n1. 在 LINE 點檔案選單「儲存至裝置 / 儲存到檔案」\n2. 打開 FormGo 網址：https://kostolany-glitch.github.io/car-form/\n3. 點「⚙️ 管理」→「📥 匯入設定」選取剛存下的 FormGo_backup.txt 即可完成！",
     toast_share_file_opened: "已開啟分享面板（匯入教學文字已複製）",
@@ -107,7 +116,7 @@ const I18N_DICT = {
     page_title: "FormGo - Google Forms Quick Prefill Launcher",
     btn_add: "＋ Add",
     btn_manage: "⚙️ Manage",
-    btn_share_colleague: "📤 Share Config",
+    btn_share_app: "🔗 Share FormGo",
     btn_lang_toggle: "繁中",
     lang_toggle_title: "Switch to Traditional Chinese",
     theme_toggle_title: "Toggle Dark / Light Theme",
@@ -146,9 +155,12 @@ const I18N_DICT = {
     btn_edit_fields: "Edit fields",
     btn_delete: "Delete",
     backup_title: "Backup & Restore",
-    backup_desc: "Settings are stored locally. Export a universal .txt backup (JSON format, easy to send via LINE) to restore on another phone.",
-    btn_export_txt: "📤 Export (.txt)",
+    backup_desc: "Settings are stored locally. Export a universal .txt backup (JSON format) to your device, or import an existing file to restore.",
+    btn_export_txt: "💾 Export (.txt)",
     btn_import_txt: "📥 Import (.txt/.json)",
+    share_section_title: "Share & Promote",
+    share_section_desc: "Share the FormGo app URL with colleagues, or send your configured form backup file directly via LINE.",
+    btn_share_config_file: "📤 Share Config to Colleague",
     gas_advanced_summary: "Advanced: GAS Proxy URL",
     gas_placeholder: "Leave blank to use default GAS URL",
     btn_save_gas: "Save Custom GAS URL",
@@ -164,6 +176,12 @@ const I18N_DICT = {
     loading_cloud: "Parsing form structure via cloud...",
     loading_mhtml: "Decoding offline MHTML file...",
     prompt_mhtml_url: "Form URL not found in MHTML. Please paste the Google Form response URL (viewform):",
+
+    // Share FormGo App URL only
+    share_app_title: "FormGo Quick Prefill Tool",
+    share_app_text: "A mobile tool to prefill Google Forms in one tap. Open and add to Home Screen:",
+    toast_share_app_opened: "Share sheet opened",
+    toast_copied_app_url: "Copied FormGo URL",
 
     // Share .txt backup & guide
     share_file_title: "FormGo Form Settings",

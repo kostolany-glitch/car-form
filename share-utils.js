@@ -1,9 +1,11 @@
 /**
  * 檔案名稱：share-utils.js
- * 功能說明：FormGo 備份檔案建置工具模組，負責將表單設定打包為標準 JSON 字串與
- *          可供手機系統原生分享面板（如 LINE）傳送的 FormGo_backup.txt File 物件。
+ * 功能說明：FormGo 分享與備份檔案建置工具模組，定義 FormGo 線上網址常數，
+ *          並負責將表單設定打包為標準 JSON 字串與 FormGo_backup.txt File 物件。
  */
 const ShareUtils = {
+  APP_URL: "https://kostolany-glitch.github.io/car-form/",
+
   /**
    * 建置標準備份 JSON 字串
    */

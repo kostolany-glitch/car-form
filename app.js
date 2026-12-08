@@ -76,7 +76,6 @@ const App = {
     setAttr("btn-theme-toggle", "title", "theme_toggle_title");
     setText("btn-header-add", "btn_add");
     setText("btn-header-manage", "btn_manage");
-    setText("btn-home-share", "btn_share_colleague");
     setText("home-empty-desc", "empty_desc");
     setText("btn-add-first", "btn_add_first");
 
@@ -95,9 +94,12 @@ const App = {
     setText("manage-list-heading", "manage_list_title");
     setText("manage-backup-heading", "backup_title");
     setText("manage-backup-desc", "backup_desc");
-    setText("btn-manage-share", "btn_share_colleague");
     setText("btn-export-txt", "btn_export_txt");
     setText("span-import-txt", "btn_import_txt");
+    setText("manage-share-heading", "share_section_title");
+    setText("manage-share-desc", "share_section_desc");
+    setText("btn-manage-share-app", "btn_share_app");
+    setText("btn-manage-share-config", "btn_share_config_file");
     setText("gas-advanced-summary", "gas_advanced_summary");
     setAttr("setting-gas-url", "placeholder", "gas_placeholder");
     setText("btn-save-gas", "btn_save_gas");
@@ -252,18 +254,15 @@ const App = {
     const container = document.getElementById("home-forms-list");
     const emptyState = document.getElementById("home-empty-state");
     const tabsBar = document.getElementById("home-tabs-bar");
-    const shareBtn = document.getElementById("btn-home-share");
 
     if (this.forms.length === 0) {
       container.innerHTML = "";
       tabsBar.classList.add("hidden");
-      if (shareBtn) shareBtn.classList.add("hidden");
       emptyState.classList.remove("hidden");
       return;
     }
 
     emptyState.classList.add("hidden");
-    if (shareBtn) shareBtn.classList.remove("hidden");
 
     // 1. 渲染動態頁籤列並檢查記憶頁籤是否仍有效
     const tabs = this.getAvailableTabs();
@@ -817,6 +816,28 @@ const App = {
     }
   },
 
+  // --- 純分享 FormGo 工具網址（不打包任何檔案） ---
+  async shareAppUrl() {
+    const url = ShareUtils.APP_URL;
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: I18N.t("share_app_title"),
+          text: I18N.t("share_app_text"),
+          url
+        });
+        this.showToast(I18N.t("toast_share_app_opened"), "success");
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return;
+      }
+    }
+
+    await this.copyTextToClipboard(url);
+    this.showToast(I18N.t("toast_copied_app_url"), "success");
+  },
+
+  // --- 一鍵傳送 .txt 設定檔 + 自動複製匯入教學訊息 ---
   async shareBackupToColleagues() {
     if (this.forms.length === 0) {
       this.showToast(I18N.t("toast_no_forms_to_share"), "warning");

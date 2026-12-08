@@ -31,6 +31,10 @@
       --input-bg: #ffffff;
       --btn-sec-bg: #e2e8f0;
       --btn-sec-text: #0f172a;
+      --outline-btn-bg: #ffffff;
+      --outline-btn-border: #cbd5e1;
+      --outline-btn-text: #1e293b;
+      --outline-btn-hover: #f8fafc;
       --badge-bg: #dbeafe;
       --badge-text: #1d4ed8;
       --pill-bg: #f1f5f9;
@@ -66,6 +70,10 @@
         --input-bg: #0f172a;
         --btn-sec-bg: #334155;
         --btn-sec-text: #f1f5f9;
+        --outline-btn-bg: #1e293b;
+        --outline-btn-border: #475569;
+        --outline-btn-text: #f8fafc;
+        --outline-btn-hover: #334155;
         --badge-bg: rgba(59, 130, 246, 0.22);
         --badge-text: #93c5fd;
         --pill-bg: #1e293b;
@@ -100,6 +108,10 @@
       --input-bg: #0f172a;
       --btn-sec-bg: #334155;
       --btn-sec-text: #f1f5f9;
+      --outline-btn-bg: #1e293b;
+      --outline-btn-border: #475569;
+      --outline-btn-text: #f8fafc;
+      --outline-btn-hover: #334155;
       --badge-bg: rgba(59, 130, 246, 0.22);
       --badge-text: #93c5fd;
       --pill-bg: #1e293b;
@@ -181,14 +193,54 @@
       padding: 12px 16px; min-height: 44px; font-size: 0.94rem;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .btn-share-banner {
-      width: 100%; margin-bottom: 12px;
-      background: var(--card); color: var(--primary);
-      border: 1px solid var(--primary);
-      padding: 12px 16px; min-height: 46px; font-size: 0.95rem;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-      box-shadow: var(--shadow);
+    /* 管理頁 2x2 統一並排對齊按鈕矩陣與高對比配色 */
+    .manage-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
+    .manage-btn-grid > button,
+    .manage-btn-grid > label {
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 10px;
+      font-size: 0.92rem;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 6px;
+    }
+    .btn-outline-action {
+      background: var(--outline-btn-bg);
+      color: var(--outline-btn-text);
+      border: 1.5px solid var(--outline-btn-border);
+    }
+    .btn-outline-action:hover {
+      background: var(--outline-btn-hover);
+    }
+    .btn-outline-action:active {
+      background: var(--outline-btn-hover);
+      transform: scale(0.98);
+    }
+    .btn-solid-blue {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn-solid-blue:hover,
+    .btn-solid-blue:active {
+      background: #1d4ed8;
+    }
+    .btn-solid-green {
+      background: #059669;
+      color: #ffffff;
+    }
+    .btn-solid-green:hover,
+    .btn-solid-green:active {
+      background: #047857;
+    }
+    .container { max-width: 600px; margin: 0 auto; padding: 12px; }
     .btn-icon {
       background: var(--card-elevated); color: var(--muted); font-size: 1rem;
       padding: 6px 10px; min-height: 36px; border-radius: 8px; flex-shrink: 0;
@@ -382,11 +434,6 @@
     <nav id="home-tabs-bar" class="tabs-bar hidden" aria-label="車種群組篩選"></nav>
 
     <div class="container">
-      <!-- 顯眼處：一鍵分享設定給同事按鈕 -->
-      <button type="button" id="btn-home-share" class="btn-share-banner hidden" onclick="App.shareBackupToColleagues()">
-        📤 分享設定給同事
-      </button>
-
       <div id="home-empty-state" class="empty-box hidden">
         <p id="home-empty-desc">目前尚未設定任何表單。<br>點擊下方按鈕貼上 Google 表單網址，即可自動解析欄位。</p>
         <button type="button" id="btn-add-first" class="btn-primary" onclick="App.openAddModal()">＋ 新增第一張表單</button>
@@ -438,20 +485,30 @@
         <div id="manage-forms-list"></div>
       </div>
 
+      <!-- 區塊 A：資料備份與還原（純本機操作） -->
       <div class="card">
         <h3 id="manage-backup-heading" style="margin-top:0; font-size:1rem;">資料備份與還原</h3>
         <p id="manage-backup-desc" style="font-size:0.88rem; color:var(--muted); margin-top:0; line-height:1.5;">
-          設定資料儲存於手機瀏覽器中，建議匯出通用 .txt 備份檔（內容為標準 JSON，可透過 LINE 傳送），換手機或清除快取時可一鍵還原。
+          設定資料儲存於手機瀏覽器中，可匯出通用 .txt 備份檔（內容為標準 JSON）保存於本機，換手機或清除快取時可一鍵匯入還原。
         </p>
-        <div style="display:flex; flex-direction:column; gap:10px;">
-          <button type="button" id="btn-manage-share" class="btn-primary" onclick="App.shareBackupToColleagues()">📤 分享設定給同事</button>
-          <div style="display:flex; gap:8px;">
-            <button type="button" id="btn-export-txt" class="btn-secondary" style="flex:1;" onclick="App.exportBackupJson()">📤 匯出備份 (.txt)</button>
-            <label id="label-import-txt" class="btn-secondary btn-as-label" style="flex:1; text-align:center;">
-              <span id="span-import-txt">📥 匯入還原 (.txt/.json)</span>
-              <input type="file" id="input-import-json" accept=".txt,.json,text/plain,application/json" class="hidden" />
-            </label>
-          </div>
+        <div class="manage-btn-grid">
+          <button type="button" id="btn-export-txt" class="btn-outline-action" onclick="App.exportBackupJson()">💾 匯出備份 (.txt)</button>
+          <label id="label-import-txt" class="btn-outline-action btn-as-label">
+            <span id="span-import-txt">📥 匯入設定 (.txt/.json)</span>
+            <input type="file" id="input-import-json" accept=".txt,.json,text/plain,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 區塊 B：分享與推廣 -->
+      <div class="card">
+        <h3 id="manage-share-heading" style="margin-top:0; font-size:1rem;">分享與推廣</h3>
+        <p id="manage-share-desc" style="font-size:0.88rem; color:var(--muted); margin-top:0; line-height:1.5;">
+          可單純將 FormGo 工具網址推薦給同事，或直接將您設定好的表單檔案透過 LINE 傳送移轉。
+        </p>
+        <div class="manage-btn-grid">
+          <button type="button" id="btn-manage-share-app" class="btn-solid-blue" onclick="App.shareAppUrl()">🔗 分享 FormGo</button>
+          <button type="button" id="btn-manage-share-config" class="btn-solid-green" onclick="App.shareBackupToColleagues()">📤 分享設定給同事</button>
         </div>
       </div>
 
