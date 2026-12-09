@@ -3,7 +3,7 @@
  * 功能說明：PWA Service Worker 離線快取與版本管理腳本，採用網路優先策略確保每次開啟皆能取得 GitHub 最新版程式，無網路時自動切換本機快取（含自製圖示快取）
  */
 
-const CACHE_NAME = "formgo-v6";
+const CACHE_NAME = "formgo-v7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -34,9 +34,11 @@ self.addEventListener("activate", (e) => {
   self.clients.claim();
 });
 
-// 網路優先策略：優先抓取最新檔案並更新快取，離線時才回傳舊快取
+// 網路優先策略：僅快取同源靜態檔案，排除外部請求
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET" || e.request.url.includes("script.google.com")) return;
+  if (e.request.method !== "GET") return;
+  const reqUrl = new URL(e.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
 
   e.respondWith(
     fetch(e.request)

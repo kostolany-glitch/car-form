@@ -431,7 +431,6 @@ const App = {
     });
 
     const finalUrl = `${form.url}?${params.toString()}`;
-    this.showToast(I18N.t("toast_launching"), "success", 2000);
     window.open(finalUrl, "_blank");
   },
 

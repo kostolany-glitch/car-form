@@ -177,7 +177,6 @@
       touch-action: manipulation;
       transition: transform 0.1s, background 0.15s, opacity 0.15s;
     }
-    button:active { transform: scale(0.98); }
     .btn-header {
       background: rgba(255, 255, 255, 0.14); color: #fff;
       padding: 7px 11px; font-size: 0.85rem; white-space: nowrap;
@@ -299,6 +298,7 @@
       min-height: 46px; padding: 0 20px; font-size: 0.98rem;
       border-radius: 10px; flex-shrink: 0; white-space: nowrap;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: none;
     }
     .btn-launch-inline:active { background: var(--primary-dark); }
 
